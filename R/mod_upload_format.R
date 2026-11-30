@@ -49,7 +49,8 @@ mod_upload_format_ui <- function(id, in_modal = FALSE) {
         ns("result_custom"),
         "Upload Custom Result Format (.xlsx)",
         accept = ".xlsx"
-      )
+      ),
+      checkboxInput(ns("is_wide"), "Wide format"),
     ),
     conditionalPanel(
       condition = paste0(
@@ -240,7 +241,8 @@ mod_upload_format_server <- function(id) {
               input$result_upload,
               input$in_format,
               custom_format = val$custom_result,
-              date_format = date_format
+              date_format = date_format,
+              is_wide = input$is_wide
             )
           )
         },

@@ -152,12 +152,14 @@ parse_format <- function(.data, sheet_name) {
 #' containing old and new variable names.
 #' @param date_format String. Date format. Uses the same formatting as
 #' [lubridate::parse_date_time()]. Default value "m/d/Y".
+#' @param is_wide Boolean. If dataset is wide (eg parameters are spread across
+#' multiple columns), set to `TRUE`. Default `FALSE`.
 #'
 #' @return Dataframe that has been formatted for MassWateR
 #'
 #' @noRd
 upload_custom_results <- function(
-  dat, in_format, custom_format = NULL, date_format = "m/d/Y"
+  dat, in_format, custom_format = NULL, date_format = "m/d/Y", is_wide = FALSE
 ) {
   msg <- "Uploading result data..."
   dat <- readxl::read_excel(dat$datapath, na = c("NA", "na", "")) |>
@@ -171,7 +173,7 @@ upload_custom_results <- function(
   if (in_format == "masswater") {
     dat <- wqformat::format_mwr_results(dat, date_format)
   } else if (in_format == "custom") {
-    dat <- format_custom_results(dat, custom_format, date_format)
+    dat <- format_custom_results(dat, custom_format, date_format, is_wide)
   } else {
     dat <- wqformat::format_results(dat, in_format, "masswater", date_format)
   }
@@ -190,12 +192,26 @@ upload_custom_results <- function(
 #' and new variable names.
 #' @param date_format String. Date format. Uses the same formatting as
 #' [lubridate::parse_date_time()]. Default value "m/d/Y".
+#' @param is_wide Boolean. If dataset is wide (eg parameters are spread across
+#' multiple columns), set to `TRUE`. Default `FALSE`.
 #'
 #' @return Updated dataframe that has been formatted for MassWateR
 #'
 #' @noRd
-format_custom_results <- function(.data, var_list, date_format = "m/d/Y") {
+format_custom_results <- function(
+  .data, var_list, date_format = "m/d/Y", is_wide = FALSE
+) {
   dat <- .data
+
+  mwr_col <- c(
+    "Monitoring Location ID", "Activity Type", "Activity Start Date",
+    "Activity Start Time", "Activity Depth/Height Measure",
+    "Activity Depth/Height Unit", "Activity Relative Depth Name",
+    "Characteristic Name", "Result Value", "Result Unit",
+    "Quantitation Limit", "QC Reference Value", "Result Measure Qualifier",
+    "Result Attribute", "Sample Collection Method ID", "Project ID",
+    "Local Record ID", "Result Comment"
+  )
 
   message("Reformatting data...")
 
@@ -207,16 +223,20 @@ format_custom_results <- function(.data, var_list, date_format = "m/d/Y") {
       wqformat::rename_col(col_names, names(col_names))
   }
 
-  all_col <- c(
-    "Monitoring Location ID", "Activity Type", "Activity Start Date",
-    "Activity Start Time", "Activity Depth/Height Measure",
-    "Activity Depth/Height Unit", "Activity Relative Depth Name",
-    "Characteristic Name", "Result Value", "Result Unit",
-    "Quantitation Limit", "QC Reference Value", "Result Measure Qualifier",
-    "Result Attribute", "Sample Collection Method ID", "Project ID",
-    "Local Record ID", "Result Comment"
-  )
-  missing_col <- setdiff(all_col, colnames(dat))
+  if (is_wide) {
+    message("\tPivoting table to long")
+    pivot_col <- setdiff(colnames(dat), mwr_col)
+
+    dat <- wqformat::wide_param_to_long(
+      dat,
+      col_list = pivot_col,
+      param_col = "Characteristic Name",
+      result_col = "Result Value",
+      unit_col = "Result Unit"
+    )
+  }
+
+  missing_col <- setdiff(mwr_col, colnames(dat))
   if (length(missing_col) > 0) {
     dat[missing_col] <- NA
     message("\tAdded ", length(missing_col), " missing columns")
@@ -255,9 +275,7 @@ upload_custom_sites <- function(dat, in_format, custom_format = NULL) {
   if (in_format == "custom") {
     dat <- wqformat::rename_col(dat, custom_format, names(custom_format))
     message("Renaming columns... ok\n\nDone")
-  } else if (in_format %in% c("me_dep", "ri_dem")) {
-    message("\nDone")
-  } else if (in_format != "masswater") {
+  } else if (!in_format %in% c("masswater", "ri_dem")) {
     dat <- wqformat::format_sites(dat, in_format, "masswater")
   }
 
