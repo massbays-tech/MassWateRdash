@@ -223,7 +223,7 @@ format_custom_results <- function(.data, var_list, date_format = "m/d/Y") {
   }
 
   # Update variables
-  dat <- dat |>
+  dat |>
     try_rename("Characteristic Name", var_list$param) |>
     try_rename("Result Unit", var_list$param_unit) |>
     try_rename("Result Measure Qualifier", var_list$qualifier) |>
@@ -244,18 +244,19 @@ format_custom_results <- function(.data, var_list, date_format = "m/d/Y") {
 #'
 #' @noRd
 upload_custom_sites <- function(dat, in_format, custom_format = NULL) {
-  msg <- "Uploading site metadata..."
   dat <- readxl::read_excel(dat$datapath, na = c("NA", "na", "")) |>
     dplyr::mutate_if(function(x) !lubridate::is.POSIXct(x), as.character)
+
+  message("Uploading site metadata... ok\n")
 
   # Drop blank rows
   dat <- dat[!apply(is.na(dat), 1, all), ]
 
-  message(msg, " ok\n")
-
   if (in_format == "custom") {
     dat <- wqformat::rename_col(dat, custom_format, names(custom_format))
     message("Renaming columns... ok\n\nDone")
+  } else if (in_format %in% c("me_dep", "ri_dem")) {
+    message("\nDone")
   } else if (in_format != "masswater") {
     dat <- wqformat::format_sites(dat, in_format, "masswater")
   }
