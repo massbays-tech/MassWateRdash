@@ -185,11 +185,27 @@ run_app <- function(...) {
 
     bslib::nav_item(
       tags$a(
-        href = "https://github.com/massbays-tech/MassWateRdash/issues",
+        href = "https://forms.gle/pj3c1kFtmX3WtRsv7",
         target = "_blank",
-        "Report an issue"
+        "Report a bug"
       )
     ),
+
+    bslib::nav_item(
+      tags$a(
+        href = "https://forms.gle/BGerS1R8ZFEXNw4J9",
+        target = "_blank",
+        "Give feedback"
+      )
+    ),
+
+    # bslib::nav_item(
+    #   tags$a(
+    #     href = "https://github.com/massbays-tech/MassWateRdash/issues",
+    #     target = "_blank",
+    #     "Report an issue"
+    #   )
+    # ),
 
     bslib::nav_item(
       tags$a(
