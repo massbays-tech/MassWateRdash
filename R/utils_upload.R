@@ -21,12 +21,13 @@ detect_wrong_file <- function(raw_df, data_name) {
 }
 
 # Raw read functions for each file type - mirrors the Excel import step of readMWR* without checks
+read_results_cells <- function(path) {
+  suppressWarnings(readxl::read_excel(path, na = c("NA", "na", ""), guess_max = Inf))
+}
+
 raw_read_fns <- list(
   resdat = function(path) {
-    suppressWarnings(
-      readxl::read_excel(path, na = c("NA", "na", ""), guess_max = Inf)
-    ) |>
-      dplyr::mutate(dplyr::across(dplyr::everything(), as.character))
+    dplyr::mutate(read_results_cells(path), dplyr::across(dplyr::everything(), as.character))
   },
   accdat = function(path) {
     dat <- readxl::read_excel(path, na = c("NA", ""), col_types = "text")
@@ -53,6 +54,23 @@ raw_read_fns <- list(
   },
   censdat = function(path) readxl::read_excel(path, na = c("NA", "na", ""))
 )
+
+# Match the import types used by MassWateR::readMWRresults(). Keep the input
+# available to the repair editor if validation fails, without opening Excel again.
+read_upload_results <- function(path) {
+  raw <- NULL
+  tryCatch({
+    raw <- read_results_cells(path) |>
+      dplyr::mutate(dplyr::across(!dplyr::where(lubridate::is.POSIXct), as.character))
+    formMWRresults(checkMWRresults(raw))
+  }, error = function(e) {
+    if (!is.null(raw)) {
+      e$repair_data <- dplyr::mutate(raw, dplyr::across(dplyr::where(lubridate::is.POSIXct), as.character))
+    }
+    class(e) <- c("masswater_results_input_error", class(e))
+    stop(e)
+  })
+}
 
 # Retry functions: run check + format on an edited data frame from the repair editor
 retry_fns <- list(
@@ -104,10 +122,11 @@ fl_upload <- function(
       val_log$catch_msg(read_function(dat_path))
     },
     error = function(e) {
-      raw <- tryCatch(
-        raw_read_fns[[data_name]](dat_path),
-        error = function(e2) NULL
-      )
+      raw <- if (inherits(e, "masswater_results_input_error")) {
+        e$repair_data
+      } else {
+        tryCatch(raw_read_fns[[data_name]](dat_path), error = function(e2) NULL)
+      }
       wrong_file_msg <- detect_wrong_file(raw, data_name)
       if (!is.null(wrong_file_msg)) {
         val_log$msg <- wrong_file_msg
