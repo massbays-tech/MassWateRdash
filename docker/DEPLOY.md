@@ -15,7 +15,7 @@ curl -fsSL https://get.docker.com | sh
 Build the image locally, tag it with your Docker Hub username, and push:
 
 ```bash
-docker build -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker push fawda123/masswater-dash:latest
 ```
 
@@ -43,7 +43,7 @@ The `--restart unless-stopped` flag ensures the container restarts automatically
 To test the image on your local machine before deploying, build and run without the restart policy:
 
 ```bash
-docker build -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker run --rm -p 3838:3838 --name masswater fawda123/masswater-dash:latest
 ```
 
@@ -76,7 +76,7 @@ Shiny Server logs are also written inside the container at `/var/log/shiny-serve
 Rebuild and push a new image locally:
 
 ```bash
-docker build -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker push fawda123/masswater-dash:latest
 ```
 
@@ -124,3 +124,12 @@ nginx -t && systemctl reload nginx
 ```
 
 The app will then be accessible at `http://<server-ip>/`.
+
+### QC report workers
+
+QC reports run in a background R process. The default is one report at a time
+per Shiny process. Set `MASSWATER_QC_WORKERS` on the container to change that
+number when measured memory headroom permits. Each worker loads the reporting
+packages and one user's input tables. Requests waiting for a worker keep their
+input snapshots in private temporary files. A completed report can be downloaded
+again within the session until the inputs or spreadsheet option change.

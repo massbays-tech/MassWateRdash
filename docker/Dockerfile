@@ -22,7 +22,7 @@ RUN R -e "install.packages(c( \
     'bslib', 'bsicons', 'here', 'shinyWidgets', \
     'writexl', 'reactable', 'reactable.extras', 'flextable', \
     'markdown', 'remotes', 'shinyjs', \
-    'config', 'gargoyle', 'golem', 'pkgload' \
+    'config', 'gargoyle', 'golem', 'pkgload', 'mirai' \
   ), repos='https://packagemanager.posit.co/cran/latest')"
 
 # GitHub packages
@@ -33,6 +33,8 @@ RUN R -e "remotes::install_github('massbays-tech/wqformat')"
 COPY docker/shiny-server.conf /etc/shiny-server/shiny-server.conf
 
 # Copy app
+ARG MASSWATER_BUILD
+ENV MASSWATER_BUILD=${MASSWATER_BUILD}
 COPY . /srv/shiny-server/MassWateRdash/
 
 EXPOSE 3838
