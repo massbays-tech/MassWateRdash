@@ -447,6 +447,10 @@ mod_upload_server <- function(id, active_tab) {
         )
     })
 
+    review_file <- tempfile("masswater_results_review_", fileext = ".xlsx")
+    review_source <- NULL
+    session$onSessionEnded(function() unlink(review_file))
+
     output$dl_resview <- downloadHandler(
       filename = function() {
         "resultsview.xlsx"
@@ -456,6 +460,11 @@ mod_upload_server <- function(id, active_tab) {
           system.file("extdata", "ExampleResults.xlsx", package = "MassWateR")
         } else {
           input$resdat$datapath
+        }
+
+        if (!is.null(review_source) && identical(respth, review_source) &&
+            file.exists(review_file) && file.copy(review_file, file, overwrite = TRUE)) {
+          return(invisible(NULL))
         }
 
         # readMWRresultsview() always writes a .csv regardless of the
@@ -475,6 +484,9 @@ mod_upload_server <- function(id, active_tab) {
           check.names = FALSE
         )
         writexl::write_xlsx(dat, path = file)
+        # A cache write can fail without losing the completed download.
+        review_source <<- NULL
+        if (file.copy(file, review_file, overwrite = TRUE)) review_source <<- respth
       }
     )
 
