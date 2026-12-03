@@ -164,3 +164,30 @@ test_that("write_frecom_xlsx writes a file readMWRfrecom can read", {
     ignore_attr = TRUE
   )
 })
+
+test_that("results upload matches the package reader and keeps the failed input for repairs", {
+  workbook <- system.file("extdata", "ExampleResults.xlsx", package = "MassWateR")
+  expect_identical(suppressMessages(read_upload_results(workbook)),
+                   suppressMessages(MassWateR::readMWRresults(workbook)))
+
+  invalid <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(invalid))
+  original <- data.frame(
+    `Result Value` = 1, `Activity Type` = "Sample-Routine", `Activity Start Date` = as.Date("2026-12-01"),
+    check.names = FALSE
+  )
+  writexl::write_xlsx(original, invalid)
+  parsed <- read_results_cells(invalid)
+  reads <- 0L
+  testthat::local_mocked_bindings(read_results_cells = function(path) {
+    reads <<- reads + 1L
+    parsed
+  })
+  result <- resClass$new()
+  visibility <- editVisible$new()
+  fl_upload(invalid, read_upload_results, "resdat", validationLog$new(), visibility, result)
+  expect_identical(reads, 1L)
+  expect_null(result$dat)
+  expect_true(visibility$resdat)
+  expect_equal(result$raw_dat, dplyr::mutate(parsed, dplyr::across(dplyr::everything(), as.character)))
+})

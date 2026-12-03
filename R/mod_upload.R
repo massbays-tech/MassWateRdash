@@ -236,7 +236,7 @@ mod_upload_server <- function(id, active_tab) {
     # Upload & validate -----
     observe({
       fl_upload(
-        input$resdat, readMWRresults, "resdat", val_log, val_visible, val_res
+        input$resdat, read_upload_results, "resdat", val_log, val_visible, val_res
       )
       gargoyle::trigger("data_upload")
     }) |>
