@@ -86,8 +86,8 @@ mod_qc_ui <- function(id) {
         shiny::singleton(tags$head(
           tags$style(HTML("
             .qc-report-action .bttn {
-              background-color: #397c2c !important;
-              border-color: #397c2c !important;
+              background-color: #64C147 !important;
+              border-color: #64C147 !important;
               color: white !important;
             }
             .qc-report-action p { margin: .5rem 0 0; }
