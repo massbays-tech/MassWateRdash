@@ -25,8 +25,11 @@ RUN R -e "install.packages(c( \
     'config', 'gargoyle', 'golem', 'pkgload', 'mirai' \
   ), repos='https://packagemanager.posit.co/cran/latest')"
 
-# GitHub packages
-RUN R -e "remotes::install_github('massbays-tech/MassWateR')"
+# GitHub packages. MASSWATER_PKG_REF is the latest MassWateR commit, which
+# reinstalls the package when it changes but otherwise keeps the cached layer
+ARG MASSWATER_PKG_REF
+RUN echo "MassWateR ref: ${MASSWATER_PKG_REF}" && \
+    R -e "remotes::install_github('massbays-tech/MassWateR')"
 RUN R -e "remotes::install_github('massbays-tech/wqformat')"
 
 # Shiny Server configuration (path is relative to build context = repo root)

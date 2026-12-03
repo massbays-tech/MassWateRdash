@@ -12,10 +12,13 @@ curl -fsSL https://get.docker.com | sh
 
 ## Build and Push to Docker Hub
 
-Build the image locally, tag it with your Docker Hub username, and push:
+Build the image locally, tag it with your Docker Hub username, and push. `MASSWATER_PKG_REF` passes the latest MassWateR commit from GitHub, so Docker reinstalls MassWateR only when it has changed and reuses the cached layers otherwise. `MASSWATER_BUILD` records the app commit in the image:
 
 ```bash
-docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build \
+  --build-arg MASSWATER_PKG_REF="$(git ls-remote https://github.com/massbays-tech/MassWateR HEAD | cut -f1)" \
+  --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" \
+  -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker push fawda123/masswater-dash:latest
 ```
 
@@ -43,7 +46,10 @@ The `--restart unless-stopped` flag ensures the container restarts automatically
 To test the image on your local machine before deploying, build and run without the restart policy:
 
 ```bash
-docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build \
+  --build-arg MASSWATER_PKG_REF="$(git ls-remote https://github.com/massbays-tech/MassWateR HEAD | cut -f1)" \
+  --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" \
+  -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker run --rm -p 3838:3838 --name masswater fawda123/masswater-dash:latest
 ```
 
@@ -76,7 +82,10 @@ Shiny Server logs are also written inside the container at `/var/log/shiny-serve
 Rebuild and push a new image locally:
 
 ```bash
-docker build --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" -f docker/Dockerfile -t fawda123/masswater-dash:latest .
+docker build \
+  --build-arg MASSWATER_PKG_REF="$(git ls-remote https://github.com/massbays-tech/MassWateR HEAD | cut -f1)" \
+  --build-arg MASSWATER_BUILD="$(git rev-parse --short HEAD)" \
+  -f docker/Dockerfile -t fawda123/masswater-dash:latest .
 docker push fawda123/masswater-dash:latest
 ```
 
