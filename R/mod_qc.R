@@ -83,10 +83,37 @@ mod_qc_ui <- function(id) {
       ),
       bslib::nav_panel(
         "Report",
-        dl_btn(ns("dl_qc"), "Download quality control report"),
+        shiny::singleton(tags$head(
+          tags$style(HTML("
+            .qc-report-action .bttn {
+              background-color: #397c2c !important;
+              border-color: #397c2c !important;
+              color: white !important;
+            }
+            .qc-report-action p { margin: .5rem 0 0; }
+          ")),
+          tags$script(HTML(
+            "Shiny.addCustomMessageHandler('masswater-qc-download', function(id) {
+               const link = document.getElementById(id);
+               if (link && link.getAttribute('href')) link.click();
+             });"
+          ))
+        )),
+        div(
+          class = "qc-report-action",
+          shinyWidgets::actionBttn(
+            ns("prepare_qc"), span(id = ns("prepare_label"), "Download quality control report"),
+            icon = icon("download"), style = "simple", block = TRUE
+          ),
+          shinyjs::hidden(div(
+            id = ns("qc_ready"),
+            shinyWidgets::downloadBttn(ns("dl_qc"), "Download quality control report", style = "simple", block = TRUE)
+          )),
+          div(role = "status", `aria-live` = "polite", uiOutput(ns("qc_status")))
+        ),
         div(
           style = "display: flex; justify-content: center;
-                   white-space: nowrap; margin-top: 10px;",
+                   max-width: 100%; white-space: normal; margin-top: 10px;",
           checkboxInput(
             ns("qc_savesheet"),
             "Also include a spreadsheet (.xlsx) of the report tables",
@@ -280,37 +307,6 @@ mod_qc_server <- function(id, fsetls, active_tab) {
     })
 
     # Download ----
-    output$dl_qc <- downloadHandler(
-      filename = function() {
-        if (isTRUE(input$qc_savesheet)) "qcreport.zip" else "qcreport.docx"
-      },
-      content = function(file) {
-        if (!isTRUE(input$qc_savesheet)) {
-          qcMWRreview(
-            fset = fsetls(),
-            output_dir = dirname(file),
-            output_file = basename(file)
-          )
-          return(invisible())
-        }
-
-        # qcMWRreview() with savesheet = TRUE writes both a .docx and .xlsx
-        # to output_dir, but a downloadHandler can only deliver one file, so
-        # generate both to a scratch dir and zip them for download
-        tmp_dir <- tempfile("qcreport_")
-        dir.create(tmp_dir)
-        on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
-
-        qcMWRreview(
-          fset = fsetls(),
-          output_dir = tmp_dir,
-          output_file = "qcreport.docx",
-          savesheet = TRUE
-        )
-
-        fls <- list.files(tmp_dir, full.names = TRUE)
-        utils::zip(zipfile = file, files = fls, flags = "-qj")
-      }
-    )
+    qc_report_server(input, output, session, fsetls)
   })
 }
