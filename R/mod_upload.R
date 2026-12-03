@@ -393,7 +393,7 @@ mod_upload_server <- function(id, active_tab) {
 
     # Download data ----
     output$download_data_btn <- renderUI({
-      any_loaded <- isTRUE(input$tester) || !is.null(unlist(fsetls()))
+      any_loaded <- isTRUE(input$tester) || any(lengths(fsetls()) > 0L)
       if (!any_loaded) {
         return(NULL)
       }
