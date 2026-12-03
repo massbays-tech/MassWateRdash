@@ -12,7 +12,9 @@ curl -fsSL https://get.docker.com | sh
 
 ## Build and Push to Docker Hub
 
-Build the image locally, tag it with your Docker Hub username, and push. `MASSWATER_PKG_REF` passes the latest MassWateR commit from GitHub, so Docker reinstalls MassWateR only when it has changed and reuses the cached layers otherwise. `MASSWATER_BUILD` records the app commit in the image:
+Build the image locally, tag it with your Docker Hub username, and push. `MASSWATER_PKG_REF` passes the latest MassWateR commit from GitHub, so Docker reinstalls MassWateR only when it has changed and reuses the cached layers otherwise. `MASSWATER_BUILD` records the app commit in the image.
+
+The build commands in this guide use bash syntax (line continuations with `\` and `$(...)` command substitution). On Windows, run them in Git Bash, which is installed with Git for Windows. They will not work in Command Prompt (cmd) or PowerShell.
 
 ```bash
 docker build \
@@ -43,7 +45,7 @@ The `--restart unless-stopped` flag ensures the container restarts automatically
 
 ## Local Testing
 
-To test the image on your local machine before deploying, build and run without the restart policy:
+To test the image on your local machine before deploying, build and run without the restart policy. On Windows, run these commands in Git Bash, not cmd or PowerShell (see [Build and Push to Docker Hub](#build-and-push-to-docker-hub)):
 
 ```bash
 docker build \
@@ -79,7 +81,7 @@ Shiny Server logs are also written inside the container at `/var/log/shiny-serve
 
 ## Update the App
 
-Rebuild and push a new image locally:
+Rebuild and push a new image locally. On Windows, run these commands in Git Bash, not cmd or PowerShell (see [Build and Push to Docker Hub](#build-and-push-to-docker-hub)):
 
 ```bash
 docker build \
