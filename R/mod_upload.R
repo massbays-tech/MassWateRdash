@@ -416,6 +416,7 @@ mod_upload_server <- function(id, active_tab) {
         )
         tmp_dir <- tempfile(pattern = "masswater_dl_")
         dir.create(tmp_dir)
+        on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
         for (nm in names(file_map)) {
           df <- file_map[[nm]]
           if (is.null(df)) {
@@ -427,9 +428,7 @@ mod_upload_server <- function(id, active_tab) {
             writexl::write_xlsx(df, file.path(tmp_dir, nm))
           }
         }
-        old_wd <- setwd(tmp_dir)
-        on.exit(setwd(old_wd), add = TRUE)
-        utils::zip(file, list.files(tmp_dir))
+        utils::zip(file, list.files(tmp_dir, full.names = TRUE), flags = "-qj")
       }
     )
 
