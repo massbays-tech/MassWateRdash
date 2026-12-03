@@ -13,6 +13,9 @@
 #'
 #' @importFrom shiny addResourcePath img shinyApp tags
 run_app <- function(...) {
+  # raise shiny's default 5 MB upload limit for large results files
+  options(shiny.maxRequestSize = 100 * 1024^2)
+
   addResourcePath(
     prefix = "toimg",
     directoryPath = app_sys("app/www")
