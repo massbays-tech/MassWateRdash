@@ -34,5 +34,6 @@ COPY docker/shiny-server.conf /etc/shiny-server/shiny-server.conf
 
 # Copy app
 COPY . /srv/shiny-server/MassWateRdash/
+RUN install -d -m 0750 -o shiny -g shiny /srv/shiny-server/MassWateRdash/app_cache/sass
 
 EXPOSE 3838
