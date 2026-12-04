@@ -133,7 +133,7 @@ qc_report_server <- function(input, output, session, fsetls) {
 
   shiny::observe({
     state <- phase()
-    label <- if (state == "working") "Preparing report…" else "Download quality control report"
+    label <- if (state == "working") "Preparing report..." else "Download quality control report"
     shinyjs::html("prepare_label", html = label)
     shinyjs::toggle("prepare_qc", condition = state != "ready")
     shinyjs::toggle("qc_ready", condition = state == "ready")
@@ -145,7 +145,7 @@ qc_report_server <- function(input, output, session, fsetls) {
       working = tags$p("Your download will start automatically. You can keep using the dashboard."),
       ready = tags$p("Your report is ready. You can download it again."),
       error = htmltools::tagList(
-        tags$p("Your report couldn’t be prepared. Try the download again."),
+        tags$p("Your report couldn't be prepared. Try the download again."),
         tags$details(
           tags$summary("Details"),
           tags$textarea(

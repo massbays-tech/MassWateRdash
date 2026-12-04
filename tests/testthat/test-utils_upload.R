@@ -2,7 +2,7 @@ test_that("fl_upload works", {
   # Define var
   val_log <- validationLog$new()
   val_visible <- editVisible$new()
-  val_dat <- sitClass$new()
+  val_dat <- uploadDat$new()
   df_sitdat <- system.file(
     "extdata",
     "ExampleSites.xlsx",
@@ -48,7 +48,7 @@ test_that("from_format_upload works", {
   # Define var
   val_log <- validationLog$new()
   val_visible <- editVisible$new()
-  val_dat <- sitClass$new()
+  val_dat <- uploadDat$new()
 
   # Test
   from_format_upload(
@@ -168,7 +168,7 @@ test_that("write_frecom_xlsx writes a file readMWRfrecom can read", {
 test_that("results upload matches the package reader and keeps the failed input for repairs", {
   workbook <- system.file("extdata", "ExampleResults.xlsx", package = "MassWateR")
   expect_identical(suppressMessages(read_upload_results(workbook)),
-                   suppressMessages(MassWateR::readMWRresults(workbook)))
+    suppressMessages(MassWateR::readMWRresults(workbook)))
 
   invalid <- tempfile(fileext = ".xlsx")
   on.exit(unlink(invalid))
@@ -183,7 +183,7 @@ test_that("results upload matches the package reader and keeps the failed input 
     reads <<- reads + 1L
     parsed
   })
-  result <- resClass$new()
+  result <- uploadDat$new()
   visibility <- editVisible$new()
   fl_upload(invalid, read_upload_results, "resdat", validationLog$new(), visibility, result)
   expect_identical(reads, 1L)
