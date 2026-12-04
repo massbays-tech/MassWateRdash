@@ -1,19 +1,3 @@
-test_that("capture_local_messages works", {
-  test_fun <- function() {
-    message("This is a message")
-
-    "This is the result"
-  }
-
-  expect_equal(
-    capture_local_messages(test_fun()),
-    list(
-      dat = "This is the result",
-      msg = "This is a message"
-    )
-  )
-})
-
 test_that("try_rename works", {
   df_in <- data.frame(
     Param = c("DO", "foo", "DO sat", "DO")

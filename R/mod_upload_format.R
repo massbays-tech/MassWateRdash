@@ -127,15 +127,13 @@ mod_upload_format_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    # Set variables ----
-    val <- reactiveValues(
-      message_log = "",
-      error_log = "",
-      custom_result = NULL,
-      custom_site = NULL,
-      dat_result = NULL,
-      dat_site = NULL
-    )
+    # Set R6 classes, gargoyle ----
+    val_log <- validationLog$new()
+    val_res <- uploadDat$new()
+    val_sit <- uploadDat$new()
+    val_format <- datFormat$new()
+    
+    gargoyle::init("format_dat")
 
     # Toggle UI ----
     output$show_custom <- renderText({
@@ -162,7 +160,7 @@ mod_upload_format_server <- function(id) {
 
     output$show_result_upload <- renderText({
       req(input$in_format)
-      chk <- input$in_format == "custom" & is.null(val$custom_result)
+      chk <- input$in_format == "custom" & is.null(val_format$resdat)
 
       if (chk) {
         return("hide")
@@ -174,7 +172,7 @@ mod_upload_format_server <- function(id) {
 
     output$show_site_upload <- renderText({
       req(input$in_format)
-      chk <- input$in_format == "custom" & is.null(val$custom_site)
+      chk <- input$in_format == "custom" & is.null(val_format$sitdat)
 
       if (chk) {
         return("hide")
@@ -183,35 +181,40 @@ mod_upload_format_server <- function(id) {
       }
     })
     outputOptions(output, "show_site_upload", suspendWhenHidden = FALSE)
+    
+    # Update R6 values ----
+    observe({
+      req(input$date_format)
+      
+      val_format$date_format <- if (isTruthy(input$is_datetime)) {
+        paste(input$date_format, "H:M")
+      } else {
+        input$date_format
+      }
+      
+      gargoyle::trigger("format_dat")
+    }) |>
+      bindEvent(input$date_format, input$is_datetime)
+    
+    observe({
+      val_format$is_wide <- input$is_wide
+      
+      gargoyle::trigger("format_dat")
+    }) |>
+      bindEvent(input$is_wide)
 
-    # Upload data -----
-    # * Result Format ----
+    # Upload result data -----
+    # * Custom format ----
     observe({
       req(input$result_custom)
 
-      msg <- "Uploading custom result format..."
-      val$message_log <- msg
-      val$error_log <- ""
-
-      dat <- tryCatch(
-        {
-          capture_local_messages(
-            upload_result_format(input$result_custom)
-          )
-        },
-        error = function(e) {
-          val$error_log <- paste("Error:", e$message)
-          NULL
-        }
+      upload_custom_format(
+        file = input$result_custom, 
+        read_function = custom_result_format, 
+        val_log = val_log, 
+        val_format = val_format
       )
-
-      if (nchar(val$error_log) > 0) {
-        val$custom_result <- NULL
-        val$message_log <- val$error_log
-      } else {
-        val$custom_result <- dat$dat
-        val$message_log <- dat$msg
-      }
+      gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$result_custom)
 
@@ -219,124 +222,77 @@ mod_upload_format_server <- function(id) {
     observe({
       req(input$in_format)
       req(input$result_upload)
-
-      val$message_log <- "Uploading result data..."
-      val$error_log <- ""
-
-      date_format <- if (isTruthy(input$is_datetime)) {
-        paste(input$date_format, "H:M")
-      } else {
-        input$date_format
-      }
-
-      dat <- tryCatch(
-        {
-          capture_local_messages(
-            upload_custom_results(
-              input$result_upload,
-              input$in_format,
-              custom_format = val$custom_result,
-              date_format = date_format,
-              is_wide = input$is_wide
-            )
-          )
-        },
-        error = function(e) {
-          val$error_log <- paste("Error:", e$message)
-          NULL
-        }
+      
+      gargoyle::watch("format_dat")
+      upload_custom_dat(
+        file = input$result_upload, 
+        in_format = input$in_format,
+        read_function = results_to_mwr, 
+        val_log = val_log, 
+        val_dat = val_res, 
+        val_format = val_format
       )
-
-      if (nchar(val$error_log) > 0) {
-        val$dat_result <- NULL
-        val$message_log <- val$error_log
-      } else {
-        val$dat_result <- dat$dat
-        val$message_log <- dat$msg
-      }
+      gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$result_upload)
 
-    # * Site format ----
+    # Upload site data -----
+    # * Custom format ----
     observe({
       req(input$site_custom)
 
-      msg <- "Uploading custom site format..."
-      val$message_log <- msg
-      val$error_log <- ""
-
-      dat <- tryCatch(
-        {
-          capture_local_messages(
-            upload_site_format(input$site_custom)
-          )
-        },
-        error = function(e) {
-          val$error_log <- paste("Error:", e$message)
-          NULL
-        }
+      upload_custom_format(
+        file = input$site_custom, 
+        read_function = custom_site_format, 
+        val_log = val_log, 
+        val_format = val_format
       )
-
-      if (nchar(val$error_log) > 0) {
-        val$custom_site <- NULL
-        val$message_log <- val$error_log
-      } else {
-        val$custom_site <- dat$dat
-        val$message_log <- paste(dat$msg)
-      }
+      gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$site_custom)
-
 
     # * Site Metadata ----
     observe({
       req(input$in_format)
       req(input$site_upload)
-
-      val$message_log <- "Uploading site metadata..."
-      val$error_log <- ""
-
-      dat <- tryCatch(
-        {
-          capture_local_messages(
-            upload_custom_sites(
-              input$site_upload,
-              input$in_format,
-              val$custom_site
-            )
-          )
-        },
-        error = function(e) {
-          val$error_log <- paste("Error:", e$message)
-          NULL
-        }
+      
+      gargoyle::watch("format_dat")
+      upload_custom_dat(
+        file = input$site_upload, 
+        in_format = input$in_format,
+        read_function = sites_to_mwr, 
+        val_log = val_log, 
+        val_dat = val_sit, 
+        val_format = val_format
       )
-
-      if (nchar(val$error_log) > 0) {
-        val$dat_site <- NULL
-        val$message_log <- val$error_log
-      } else {
-        val$dat_site <- dat$dat
-        val$message_log <- dat$msg
-      }
+      gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$site_upload)
 
-    # UI messages ----
+    # Validation messages ----
+    output$validation_messages <- renderUI({
+      format_log(val_log$msg)
+    })
+    
+    # Data status ----
     output$result_status <- renderUI({
+      gargoyle::watch("format_dat")
+      
       fl_status(
         tester = FALSE,
         file_input = input$result_upload,
-        data_state = val$dat_result
+        data_state = val_res$dat
       )
     })
 
     output$custom_result_status <- renderUI({
-      if (input$in_format == "custom") {
+     if (input$in_format == "custom") {
+        gargoyle::watch("format_dat")
+        
         fl_status(
           tester = FALSE,
           file_input = input$result_custom,
-          data_state = val$custom_result
+          data_state = val_format$resdat
         )
       } else {
         HTML("<span style='color:#9c9c9c'>N/A</span>")
@@ -344,37 +300,48 @@ mod_upload_format_server <- function(id) {
     })
 
     output$site_status <- renderUI({
+      gargoyle::watch("format_dat")
+      
       fl_status(
         tester = FALSE,
         file_input = input$site_upload,
-        data_state = val$dat_site
+        data_state = val_sit$dat
       )
     })
 
     output$custom_site_status <- renderUI({
       if (input$in_format == "custom") {
+        gargoyle::watch("format_dat")
+        
         fl_status(
           tester = FALSE,
           file_input = input$site_custom,
-          data_state = val$custom_site
+          data_state = val_format$sitdat
         )
       } else {
         HTML("<span style='color:#9c9c9c'>N/A</span>")
       }
     })
-
-    output$validation_messages <- renderUI({
-      format_log(val$message_log)
-    })
+    
+    out_resdat <- reactive({
+      val_res$dat
+    }) |>
+      bindEvent(gargoyle::watch("format_dat"))
+    
+    out_sitdat <- reactive({
+      val_sit$dat
+    }) |>
+      bindEvent(gargoyle::watch("format_dat"))
+    
 
     # Return data ----
     return(
       list(
         dat_results = reactive({
-          val$dat_result
+          out_resdat
         }),
         dat_sites = reactive({
-          val$dat_site
+          out_sitdat
         })
       )
     )
