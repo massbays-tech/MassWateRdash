@@ -115,12 +115,12 @@ mod_upload_server <- function(id, active_tab) {
     # Set R6 classes, gargoyle ----
     val_log <- validationLog$new()
     val_visible <- editVisible$new()
-    val_res <- resClass$new()
-    val_acc <- accClass$new()
-    val_frecom <- frecomClass$new()
-    val_sit <- sitClass$new()
-    val_wqx <- wqxClass$new()
-    val_cens <- censClass$new()
+    val_res <- uploadDat$new()
+    val_acc <- uploadDat$new()
+    val_frecom <- uploadDat$new()
+    val_sit <- uploadDat$new()
+    val_wqx <- uploadDat$new()
+    val_cens <- uploadDat$new()
 
     gargoyle::init("data_upload")
 

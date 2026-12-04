@@ -152,9 +152,9 @@ fl_upload <- function(
 #' @param data_name String. Data name.
 #' @param val_log R6 class. Must contain function catch_msg and variables msg,
 #' edit_dat.
-#' @param val_visible R6 class. TRUE and FALSE values on whether to show/hide the
-#' edits for each var
-#' @param val_dat R6 class. Must contain variables raw_dat, dat.
+#' @param val_visible R6 class. TRUE and FALSE values on whether to show/hide
+#' the edits for each var
+#' @param val_dat R6 class. Must contain variables `raw_dat`, `dat`
 #'
 #' @noRd
 from_format_upload <- function(
