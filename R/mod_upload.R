@@ -224,7 +224,7 @@ mod_upload_server <- function(id, active_tab) {
       showModal(
         modalDialog(
           title = "Convert from Another Format",
-          mod_upload_format_ui(ns("reformat"), in_modal = TRUE),
+          mod_upload_format_ui(ns("reformat")),
           size = "xl",
           footer = modalButton("Close"),
           easyClose = TRUE

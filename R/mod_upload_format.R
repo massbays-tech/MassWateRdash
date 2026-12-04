@@ -5,120 +5,115 @@
 #' @param id String. Namespace ID for module.
 #'
 #' @noRd
-mod_upload_format_ui <- function(id, in_modal = FALSE) {
+mod_upload_format_ui <- function(id) {
   ns <- NS(id)
 
-  fmt_sidebar <- bslib::sidebar(
-    width = 350,
-    # * Format ----
-    h2("Input Format"),
-    dropdown(
-      ns("in_format"),
-      label = "Select Input Format",
-      choices = c(
-        "masswater", "ma_brc", "me_focb", "me_dep", "ri_dem",
-        "ri_ww", "wqdashboard", "wqx", "custom"
+  tagList(
+    bslib::layout_sidebar(
+      sidebar = bslib::sidebar(
+        width = 350,
+        # * Format ----
+        h2("Input Format"),
+        dropdown(
+          ns("in_format"),
+          label = "Select Input Format",
+          choices = c(
+            "masswater", "ma_brc", "me_focb", "me_dep", "ri_dem",
+            "ri_ww", "wqdashboard", "wqx", "custom"
+          ),
+          choice_names = c(
+            "MassWateR", "Blackstone River Coalition", "Friends of Casco Bay",
+            "Maine DEP", "RI DEM", "Watershed Watch (URI)",
+            "WQdashboard", "WQX", "Other"
+          ),
+          sorted = FALSE,
+          multiple = FALSE
+        ),
+        dropdown(
+          ns("date_format"),
+          label = "Select Date Format",
+          choices = c("Y/m/d", "y/m/d", "m/d/Y", "m/d/y", "d/m/Y", "d/m/y"),
+          choice_names = c(
+            "yyyy/mm/dd", "yy/mm/dd", "mm/dd/yyyy", "mm/dd/yy", "dd/mm/yyyy",
+            "dd/mm/yy"
+          ),
+          sorted = FALSE,
+          multiple = FALSE
+        ),
+        checkboxInput(ns("is_datetime"), "Date column includes time"),
+        # * Results ----
+        h2("Results Data"),
+        conditionalPanel(
+          condition = paste0(
+            'output["', ns("show_custom"), '"] == "show"'
+          ),
+          fileInput(
+            ns("result_custom"),
+            "Upload Custom Result Format (.xlsx)",
+            accept = ".xlsx"
+          ),
+          checkboxInput(ns("is_wide"), "Wide format"),
+        ),
+        conditionalPanel(
+          condition = paste0(
+            'output["', ns("show_result_upload"), '"] == "show"'
+          ),
+          fileInput(
+            ns("result_upload"),
+            "Upload Results Data (.xlsx)",
+            accept = ".xlsx"
+          )
+        ),
+        # * Sites ----
+        h2("Site Metadata"),
+        conditionalPanel(
+          condition = paste0(
+            'output["', ns("show_custom"), '"] == "show"'
+          ),
+          fileInput(
+            ns("site_custom"),
+            "Upload Custom Site Format (.xlsx)",
+            accept = ".xlsx"
+          )
+        ),
+        conditionalPanel(
+          condition = paste0(
+            'output["', ns("show_site_upload"), '"] == "show"'
+          ),
+          fileInput(
+            ns("site_upload"),
+            "Upload Site Metadata (.xlsx)",
+            accept = ".xlsx"
+          )
+        ),
       ),
-      choice_names = c(
-        "MassWateR", "Blackstone River Coalition", "Friends of Casco Bay",
-        "Maine DEP", "RI DEM", "Watershed Watch (URI)",
-        "WQdashboard", "WQX", "Other"
+      # Upload status ----
+      bslib::layout_columns(
+        fill = FALSE,
+        bslib::value_box(
+          title = "Results Data",
+          value = htmlOutput(ns("result_status"))
+        ),
+        bslib::value_box(
+          title = "Custom Result Format",
+          value = htmlOutput(ns("custom_result_status"))
+        ),
+        bslib::value_box(
+          title = "Site Metadata",
+          value = htmlOutput(ns("site_status"))
+        ),
+        bslib::value_box(
+          title = "Custom Site Format",
+          value = htmlOutput(ns("custom_site_status"))
+        )
       ),
-      sorted = FALSE,
-      multiple = FALSE
-    ),
-    dropdown(
-      ns("date_format"),
-      label = "Select Date Format",
-      choices = c("Y/m/d", "y/m/d", "m/d/Y", "m/d/y", "d/m/Y", "d/m/y"),
-      choice_names = c(
-        "yyyy/mm/dd", "yy/mm/dd", "mm/dd/yyyy", "mm/dd/yy", "dd/mm/yyyy",
-        "dd/mm/yy"
-      ),
-      sorted = FALSE,
-      multiple = FALSE
-    ),
-    checkboxInput(ns("is_datetime"), "Date column includes time"),
-    # * Results ----
-    h2("Results Data"),
-    conditionalPanel(
-      condition = paste0(
-        'output["', ns("show_custom"), '"] == "show"'
-      ),
-      fileInput(
-        ns("result_custom"),
-        "Upload Custom Result Format (.xlsx)",
-        accept = ".xlsx"
-      ),
-      checkboxInput(ns("is_wide"), "Wide format"),
-    ),
-    conditionalPanel(
-      condition = paste0(
-        'output["', ns("show_result_upload"), '"] == "show"'
-      ),
-      fileInput(
-        ns("result_upload"),
-        "Upload Results Data (.xlsx)",
-        accept = ".xlsx"
+      # Validation text ----
+      bslib::card(
+        bslib::card_header("Data Validation Messages"),
+        uiOutput(ns("validation_messages"), placeholder = FALSE)
       )
-    ),
-    # * Sites ----
-    h2("Site Metadata"),
-    conditionalPanel(
-      condition = paste0(
-        'output["', ns("show_custom"), '"] == "show"'
-      ),
-      fileInput(
-        ns("site_custom"),
-        "Upload Custom Site Format (.xlsx)",
-        accept = ".xlsx"
-      )
-    ),
-    conditionalPanel(
-      condition = paste0(
-        'output["', ns("show_site_upload"), '"] == "show"'
-      ),
-      fileInput(
-        ns("site_upload"),
-        "Upload Site Metadata (.xlsx)",
-        accept = ".xlsx"
-      )
-    ),
-  )
-
-  fmt_main <- tagList(
-    # Upload status ----
-    bslib::layout_columns(
-      fill = FALSE,
-      bslib::value_box(
-        title = "Results Data",
-        value = htmlOutput(ns("result_status"))
-      ),
-      bslib::value_box(
-        title = "Custom Result Format",
-        value = htmlOutput(ns("custom_result_status"))
-      ),
-      bslib::value_box(
-        title = "Site Metadata",
-        value = htmlOutput(ns("site_status"))
-      ),
-      bslib::value_box(
-        title = "Custom Site Format",
-        value = htmlOutput(ns("custom_site_status"))
-      )
-    ),
-    # Validation text ----
-    bslib::card(
-      bslib::card_header("Data Validation Messages"),
-      uiOutput(ns("validation_messages"), placeholder = FALSE)
     )
   )
-
-  if (in_modal) {
-    bslib::layout_sidebar(sidebar = fmt_sidebar, fmt_main)
-  } else {
-    tagList(bslib::page_sidebar(sidebar = fmt_sidebar, fmt_main))
-  }
 }
 
 #' wqformat server
