@@ -6,3 +6,8 @@
 
 /.quarto/
 **/*.quarto_ipynb
+
+# load-test outputs and downloaded tools
+/loadtest/results/
+/loadtest/recordings/
+/loadtest/tools/

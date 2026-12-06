@@ -13,8 +13,10 @@
 #'
 #' @importFrom shiny addResourcePath img shinyApp tags
 run_app <- function(...) {
-  # raise shiny's default 5 MB upload limit for large results files
-  options(shiny.maxRequestSize = 100 * 1024^2)
+  # raise shiny's default 5 MB upload limit for large results files. Reading
+  # an xlsx takes far more memory than its file size (a 25 MB file peaks at
+  # about 3.5 GB), so keep this in line with the server's memory and swap.
+  options(shiny.maxRequestSize = 30 * 1024^2)
 
   addResourcePath(
     prefix = "toimg",
