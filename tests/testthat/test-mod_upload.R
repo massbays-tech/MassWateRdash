@@ -36,3 +36,15 @@ test_that("module ui works", {
     expect_true(i %in% names(fmls))
   }
 })
+
+test_that("results review downloads after a format conversion (issue #16)", {
+  testServer(mod_upload_server, args = list(active_tab = reactive("upload")), {
+    # the format converter sets the results data without filling input$resdat
+    session$setInputs(tester = FALSE)
+    review_src(tst$resdat)
+    expect_null(input$resdat)
+
+    review <- readxl::read_excel(suppressMessages(output$dl_resview))
+    expect_setequal(review$`Characteristic Name`, tst$resdat$`Characteristic Name`)
+  })
+})

@@ -446,6 +446,14 @@ mod_upload_server <- function(id, active_tab) {
         )
     })
 
+    # The most recent results input: an uploaded file's path, or the data frame
+    # from the format converter, which never fills input$resdat (issue #16)
+    review_src <- reactiveVal(NULL)
+    observe(review_src(input$resdat$datapath)) |>
+      bindEvent(input$resdat)
+    observe(review_src(wqf$dat_results())) |>
+      bindEvent(wqf$dat_results())
+
     review_file <- tempfile("masswater_results_review_", fileext = ".xlsx")
     review_source <- NULL
     session$onSessionEnded(function() unlink(review_file))
@@ -455,37 +463,22 @@ mod_upload_server <- function(id, active_tab) {
         "resultsview.xlsx"
       },
       content = function(file) {
-        respth <- if (isTRUE(input$tester)) {
+        src <- if (isTRUE(input$tester)) {
           system.file("extdata", "ExampleResults.xlsx", package = "MassWateR")
         } else {
-          input$resdat$datapath
+          review_src()
         }
+        req(src)
 
-        if (!is.null(review_source) && identical(respth, review_source) &&
+        if (!is.null(review_source) && identical(src, review_source) &&
             file.exists(review_file) && file.copy(review_file, file, overwrite = TRUE)) {
           return(invisible(NULL))
         }
 
-        # readMWRresultsview() always writes a .csv regardless of the
-        # extension in output_file, so re-save it as a real .xlsx
-        tmp_dir <- tempfile("resultsview_")
-        dir.create(tmp_dir)
-        on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
-
-        readMWRresultsview(
-          respth = respth,
-          output_dir = tmp_dir,
-          output_file = "resultsview.csv"
-        )
-
-        dat <- utils::read.csv(
-          file.path(tmp_dir, "resultsview.csv"),
-          check.names = FALSE
-        )
-        writexl::write_xlsx(dat, path = file)
+        write_results_review(src, file)
         # A cache write can fail without losing the completed download.
         review_source <<- NULL
-        if (file.copy(file, review_file, overwrite = TRUE)) review_source <<- respth
+        if (file.copy(file, review_file, overwrite = TRUE)) review_source <<- src
       }
     )
 

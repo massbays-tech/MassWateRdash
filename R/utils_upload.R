@@ -143,6 +143,43 @@ fl_upload <- function(
   val_dat$msg <- val_log$msg
 }
 
+#' Results review spreadsheet
+#'
+#' @description `write_results_review()` writes a spreadsheet of the unique
+#' values in each results column, using [MassWateR::readMWRresultsview()].
+#'
+#' @param src Path to a results xlsx file, or a results data frame such as the
+#' output of the format converter. A data frame is first written to a temporary
+#' xlsx, because `readMWRresultsview()` only reads from a file.
+#' @param file String. Path of the xlsx file to write.
+#'
+#' @noRd
+write_results_review <- function(src, file) {
+  tmp_dir <- tempfile("resultsview_")
+  dir.create(tmp_dir)
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+
+  respth <- src
+  if (is.data.frame(src)) {
+    respth <- file.path(tmp_dir, "results.xlsx")
+    writexl::write_xlsx(src, respth)
+  }
+
+  # readMWRresultsview() always writes a .csv regardless of the extension in
+  # output_file, so re-save it as a real .xlsx
+  readMWRresultsview(
+    respth = respth,
+    output_dir = tmp_dir,
+    output_file = "resultsview.csv"
+  )
+
+  dat <- utils::read.csv(
+    file.path(tmp_dir, "resultsview.csv"),
+    check.names = FALSE
+  )
+  writexl::write_xlsx(dat, path = file)
+}
+
 #' From format upload
 #'
 #' @description `from_format_upload()` ...

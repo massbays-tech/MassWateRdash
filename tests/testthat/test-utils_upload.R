@@ -191,3 +191,20 @@ test_that("results upload matches the package reader and keeps the failed input 
   expect_true(visibility$resdat)
   expect_equal(result$raw_dat, dplyr::mutate(parsed, dplyr::across(dplyr::everything(), as.character)))
 })
+
+test_that("write_results_review works from a file path or a data frame", {
+  workbook <- system.file("extdata", "ExampleResults.xlsx", package = "MassWateR")
+  from_path <- tempfile(fileext = ".xlsx")
+  from_df <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(c(from_path, from_df)))
+
+  suppressMessages(write_results_review(workbook, from_path))
+  path_review <- readxl::read_excel(from_path)
+  expect_true("Characteristic Name" %in% names(path_review))
+
+  # a data frame, as the format converter returns, gives the same review as
+  # the file it came from (issue #16)
+  df <- readxl::read_excel(workbook, na = c("NA", "na", ""), guess_max = 1e5)
+  suppressMessages(write_results_review(df, from_df))
+  expect_equal(readxl::read_excel(from_df), path_review)
+})
