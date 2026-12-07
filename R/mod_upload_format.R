@@ -281,7 +281,7 @@ mod_upload_format_server <- function(id) {
       fl_status(
         tester = FALSE,
         file_input = input$result_upload,
-        data_state = val_res$dat
+        data_state = val_res$temp_dat
       )
     })
 
@@ -305,7 +305,7 @@ mod_upload_format_server <- function(id) {
       fl_status(
         tester = FALSE,
         file_input = input$site_upload,
-        data_state = val_sit$dat
+        data_state = val_sit$temp_dat
       )
     })
 
@@ -324,12 +324,12 @@ mod_upload_format_server <- function(id) {
     })
     
     out_resdat <- reactive({
-      val_res$dat
+      val_res$temp_dat
     }) |>
       bindEvent(gargoyle::watch("format_dat"))
     
     out_sitdat <- reactive({
-      val_sit$dat
+      val_sit$temp_dat
     }) |>
       bindEvent(gargoyle::watch("format_dat"))
     
