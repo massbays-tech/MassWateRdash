@@ -136,6 +136,37 @@ add_custom_thresh <- function(p, thresh) {
     ggplot2::labs(linetype = NULL)
 }
 
+# Seconds per tile to fetch and assemble each basemap, measured in December
+# 2026 for 81 tiles at zoom 13. maptiles downloads one tile at a time, and the
+# community OpenStreetMap servers are 3 to 5 times slower than the others.
+# Basemaps not listed use 0.25.
+map_tile_secs <- c(
+  OpenStreetMap = 0.17,
+  OpenStreetMap.DE = 0.48,
+  OpenStreetMap.France = 0.70,
+  OpenStreetMap.HOT = 0.29,
+  OpenTopoMap = 0.31,
+  Esri.WorldImagery = 0.13
+)
+
+#' Tile budget for a basemap and a time limit
+#'
+#' @param maptype String. Basemap name.
+#' @param secs Numeric. Seconds allowed for fetching tiles.
+#' @param cap Numeric. Most tiles allowed for any basemap.
+#'
+#' @return Number of tiles to pass as `max_tiles` to `map_zoom()`.
+#'
+#' @noRd
+map_max_tiles <- function(maptype, secs, cap = 100) {
+  per_tile <- if (isTRUE(maptype %in% names(map_tile_secs))) {
+    map_tile_secs[[maptype]]
+  } else {
+    0.25
+  }
+  max(min(floor(secs / per_tile), cap), 4)
+}
+
 # Highest zoom with useful tiles for each basemap in the Map tab, from
 # leaflet-providers. Basemaps not listed use 18.
 map_maxzoom <- c(
@@ -202,8 +233,10 @@ map_zoom <- function(sit, sites, px_w, px_h, maptype, buffdist = 2,
   zmax <- if (isTRUE(maptype %in% names(map_maxzoom))) map_maxzoom[[maptype]] else 18
   z <- min(max(ceiling(max(z_w, z_h)), 5), zmax)
 
-  # step down until the tiles covering the extent fit the budget
-  while (z > 5 && map_tile_count(bbox, z) > max_tiles) {
+  # step down until the tiles covering the extent fit the budget, but never
+  # below the old fixed zoom unless the extent needs less detail than that
+  zfloor <- min(z, default)
+  while (z > zfloor && map_tile_count(bbox, z) > max_tiles) {
     z <- z - 1
   }
   as.integer(z)

@@ -825,7 +825,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
               px_w = input$plot_width * input$plot_dpi,
               px_h = input$plot_height * input$plot_dpi,
               maptype = mapsel,
-              max_tiles = 100
+              max_tiles = map_max_tiles(mapsel, secs = 15)
             ),
             bssize = input$plot_fontsize
           ) +
@@ -982,7 +982,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
         px_w = cd[[paste0(out_id, "_width")]] * px_ratio,
         px_h = cd[[paste0(out_id, "_height")]] * px_ratio,
         maptype = mapsel,
-        max_tiles = 36
+        max_tiles = map_max_tiles(mapsel, secs = 5)
       )
 
       show_plot_errors({

@@ -80,9 +80,25 @@ test_that("map_zoom matches basemap detail to the map extent and plot size", {
   expect_lte(map_tile_count(bbox, z), 36)
   expect_gt(map_tile_count(bbox, z + 1), 36)
 
+  # a tight budget never drops below the old fixed zoom of 11
+  expect_identical(
+    map_zoom(sit, c("a", "c", "d"), 9000, 5400, "OpenStreetMap", max_tiles = 4),
+    11L
+  )
+
   # unknown extent or plot size falls back to the anlzMWRmap() default
   expect_identical(map_zoom(sit, character(0), 1500, 900, "OpenStreetMap"), 11L)
   expect_identical(map_zoom(NULL, "a", 1500, 900, "OpenStreetMap"), 11L)
   expect_identical(map_zoom(sit, "a", NULL, NULL, "OpenStreetMap"), 11L)
   expect_identical(map_zoom(sit, "zzz", 1500, 900, "OpenStreetMap"), 11L)
+})
+
+test_that("map_max_tiles gives slow basemaps fewer tiles", {
+  expect_lt(
+    map_max_tiles("OpenStreetMap.DE", secs = 15),
+    map_max_tiles("Esri.WorldImagery", secs = 15)
+  )
+  expect_lte(map_max_tiles("Esri.WorldImagery", secs = 1000), 100)
+  expect_gte(map_max_tiles("OpenStreetMap.France", secs = 0), 4)
+  expect_identical(map_max_tiles("unknown", secs = 10), 40)
 })
