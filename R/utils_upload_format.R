@@ -138,7 +138,7 @@ custom_site_format <- function(.data) {
 #' @param read_function Function used to process data.
 #' @param data_name String. Data name. Options: `resdat`, `sitdat`.
 #' @param val_log R6 class. Pre-initialized R6 class `validationLog`.
-#' @param val_format R6 class. Pre-initialized R6 class `datFormat`
+#' @param val_format R6 class. Pre-initialized R6 class `formatDat`
 #'
 #' @return Updated R6 variables in `val_log` and `val_dat`.
 #'
@@ -147,7 +147,6 @@ upload_custom_format <- function(
     file, read_function, data_name, val_log, val_format
   ) {
   val_log$msg <- "Uploading custom format..."
-  val_dat$custom_format <- NULL
   
   result <- tryCatch(
     {
@@ -239,7 +238,7 @@ format_custom_results <- function(
 #'
 #' @param dat Path to excel file
 #' @param in_format String. Way the input data is formatted.
-#' @param val_format R6 class. Pre-initialize R6 class `datFormat`.
+#' @param val_format R6 class. Pre-initialize R6 class `formatDat`.
 #'
 #' @return Dataframe that has been formatted for MassWateR
 #'
@@ -277,7 +276,7 @@ results_to_mwr <- function(dat, in_format, val_format) {
 #'
 #' @param dat Path to excel file
 #' @param in_format String. Way the input data is formatted.
-#' @param val_format R6 class. Pre-initialize R6 class `datFormat`.
+#' @param val_format R6 class. Pre-initialize R6 class `formatDat`.
 #'
 #' @return Dataframe that has been formatted for MassWateR
 #'
@@ -315,7 +314,7 @@ sites_to_mwr <- function(dat, in_format, val_format) {
 #' @param data_name String. Data name.
 #' @param val_log R6 class. Pre-initialized R6 class `validationLog`.
 #' @param val_dat R6 class. Pre-initialized R6 class `uploadDat`
-#' @param val_format R6 class. Pre-initialize R6 class `datFormat`.
+#' @param val_format R6 class. Pre-initialize R6 class `formatDat`.
 #'
 #' @return Updated R6 variables in `val_log` and `val_dat`.
 #'

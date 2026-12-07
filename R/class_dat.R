@@ -1,10 +1,14 @@
 uploadDat <- R6::R6Class(
   "uploadDat",
   public = list(
+    temp_dat = NULL,
     raw_dat = NULL,
     dat = NULL,
     msg = "",
-    initialize = function(raw_dat = NULL, dat = NULL, msg = "") {
+    initialize = function(
+      temp_dat = NULL, raw_dat = NULL, dat = NULL, msg = ""
+    ) {
+      self$temp_dat <- temp_dat
       self$raw_dat <- raw_dat
       self$dat <- dat
       self$msg <- msg
@@ -12,8 +16,8 @@ uploadDat <- R6::R6Class(
   )
 )
 
-datFormat <- R6::R6Class(
-  "datFormat",
+formatDat <- R6::R6Class(
+  "formatDat",
   public = list(
     resdat = NULL,
     sitdat = NULL,

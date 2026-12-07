@@ -131,7 +131,7 @@ mod_upload_format_server <- function(id) {
     val_log <- validationLog$new()
     val_res <- uploadDat$new()
     val_sit <- uploadDat$new()
-    val_format <- datFormat$new()
+    val_format <- formatDat$new()
     
     gargoyle::init("format_dat")
 
