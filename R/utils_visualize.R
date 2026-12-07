@@ -135,3 +135,94 @@ add_custom_thresh <- function(p, thresh) {
     ) +
     ggplot2::labs(linetype = NULL)
 }
+
+# Highest zoom with useful tiles for each basemap in the Map tab, from
+# leaflet-providers. Basemaps not listed use 18.
+map_maxzoom <- c(
+  Esri.WorldTerrain = 13,
+  Esri.WorldShadedRelief = 13,
+  Esri.OceanBasemap = 13,
+  Esri.NatGeoWorldMap = 16,
+  Esri.WorldGrayCanvas = 16,
+  OpenTopoMap = 17
+)
+
+#' Basemap zoom for a map extent and output size
+#'
+#' @description `map_zoom()` picks the `zoom` passed to
+#' [MassWateR::anlzMWRmap()] so the basemap tiles are about as sharp as the
+#' plot they are drawn in, without downloading more than `max_tiles` tiles.
+#' The extent matches `anlzMWRmap()`: the bounding box of the selected sites
+#' plus a `buffdist` km buffer.
+#'
+#' @param sit Data frame of site metadata.
+#' @param sites Character vector of selected site IDs.
+#' @param px_w,px_h Numeric. Width and height of the plot in pixels.
+#' @param maptype String. Basemap name.
+#' @param buffdist Numeric. Buffer around the sites in km.
+#' @param max_tiles Numeric. Most tiles to download.
+#' @param panel_frac Numeric. Share of the plot taken by the map panel.
+#'
+#' @return Integer zoom, or 11 (the `anlzMWRmap()` default) when the extent or
+#' plot size is unknown.
+#'
+#' @noRd
+map_zoom <- function(sit, sites, px_w, px_h, maptype, buffdist = 2,
+                     max_tiles = 64, panel_frac = 0.85) {
+  default <- 11L
+  if (is.null(sit) || length(sites) == 0 || !isTRUE(px_w > 0) ||
+      !isTRUE(px_h > 0)) {
+    return(default)
+  }
+
+  sel <- sit[sit$`Monitoring Location ID` %in% sites, , drop = FALSE]
+  lon <- suppressWarnings(as.numeric(sel$`Monitoring Location Longitude`))
+  lat <- suppressWarnings(as.numeric(sel$`Monitoring Location Latitude`))
+  ok <- !is.na(lon) & !is.na(lat)
+  if (!any(ok)) {
+    return(default)
+  }
+  lon <- lon[ok]
+  lat <- lat[ok]
+
+  # buffer in degrees, close to anlzMWRmap()'s buffer in projected km
+  dlat <- buffdist / 110.574
+  dlon <- buffdist / (111.320 * cos(mean(range(lat)) * pi / 180))
+  bbox <- c(
+    xmin = min(lon) - dlon, xmax = max(lon) + dlon,
+    ymin = max(min(lat) - dlat, -85), ymax = min(max(lat) + dlat, 85)
+  )
+
+  # zoom where 256 px tiles give at least the plot's pixels in each direction,
+  # using Web Mercator y for the height
+  merc <- function(y) log(tan(pi / 4 + y * pi / 360))
+  z_w <- log2(px_w * panel_frac * 360 / (256 * (bbox[["xmax"]] - bbox[["xmin"]])))
+  z_h <- log2(px_h * panel_frac * 2 * pi /
+    (256 * (merc(bbox[["ymax"]]) - merc(bbox[["ymin"]]))))
+  zmax <- if (isTRUE(maptype %in% names(map_maxzoom))) map_maxzoom[[maptype]] else 18
+  z <- min(max(ceiling(max(z_w, z_h)), 5), zmax)
+
+  # step down until the tiles covering the extent fit the budget
+  while (z > 5 && map_tile_count(bbox, z) > max_tiles) {
+    z <- z - 1
+  }
+  as.integer(z)
+}
+
+#' Number of slippy map tiles covering a lon/lat bounding box at a zoom
+#'
+#' @param bbox Named numeric with xmin, xmax, ymin, ymax in degrees.
+#' @param z Integer zoom.
+#'
+#' @noRd
+map_tile_count <- function(bbox, z) {
+  n <- 2^z
+  tile_x <- function(lon) floor((lon + 180) / 360 * n)
+  tile_y <- function(lat) {
+    r <- lat * pi / 180
+    floor((1 - log(tan(r) + 1 / cos(r)) / pi) / 2 * n)
+  }
+  nx <- tile_x(bbox[["xmax"]]) - tile_x(bbox[["xmin"]]) + 1
+  ny <- tile_y(bbox[["ymin"]]) - tile_y(bbox[["ymax"]]) + 1
+  nx * ny
+}

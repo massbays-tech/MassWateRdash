@@ -44,3 +44,45 @@ test_that("add_custom_thresh() styles lines and keeps data on top", {
   expect_equal(lyr$linetype, c("dashed", "dotted", "dashed", "dotted", "dashed"))
   expect_equal(lyr$colour, c("tan", "tan", "#0072B2", "#0072B2", "#D55E00"))
 })
+
+test_that("map_zoom matches basemap detail to the map extent and plot size", {
+  sit <- data.frame(
+    `Monitoring Location ID` = c("a", "b", "c", "d"),
+    `Monitoring Location Latitude` = c(42.40, 42.405, 42.40, 42.80),
+    `Monitoring Location Longitude` = c(-71.40, -71.405, -71.90, -71.40),
+    check.names = FALSE
+  )
+
+  # a small cluster of sites gets more detail than sites spread ~50 km apart
+  small <- map_zoom(sit, c("a", "b"), 1500, 900, "Esri.WorldImagery")
+  wide <- map_zoom(sit, c("a", "c", "d"), 1500, 900, "Esri.WorldImagery")
+  expect_gt(small, wide)
+  expect_gt(small, 11L)
+
+  # a larger plot never gets less detail
+  expect_gte(
+    map_zoom(sit, c("a", "b"), 3000, 1800, "Esri.WorldImagery", max_tiles = 1e4),
+    map_zoom(sit, c("a", "b"), 1500, 900, "Esri.WorldImagery", max_tiles = 1e4)
+  )
+
+  # capped at the basemap's highest zoom
+  expect_lte(
+    map_zoom(sit, "a", 6000, 6000, "Esri.WorldShadedRelief", max_tiles = 1e4),
+    13L
+  )
+
+  # the tiles at the chosen zoom fit the budget
+  z <- map_zoom(sit, c("a", "c", "d"), 9000, 5400, "OpenStreetMap", max_tiles = 36)
+  dlat <- 2 / 110.574
+  dlon <- 2 / (111.320 * cos(42.6 * pi / 180))
+  bbox <- c(xmin = -71.90 - dlon, xmax = -71.40 + dlon,
+            ymin = 42.40 - dlat, ymax = 42.80 + dlat)
+  expect_lte(map_tile_count(bbox, z), 36)
+  expect_gt(map_tile_count(bbox, z + 1), 36)
+
+  # unknown extent or plot size falls back to the anlzMWRmap() default
+  expect_identical(map_zoom(sit, character(0), 1500, 900, "OpenStreetMap"), 11L)
+  expect_identical(map_zoom(NULL, "a", 1500, 900, "OpenStreetMap"), 11L)
+  expect_identical(map_zoom(sit, "a", NULL, NULL, "OpenStreetMap"), 11L)
+  expect_identical(map_zoom(sit, "zzz", 1500, 900, "OpenStreetMap"), 11L)
+})

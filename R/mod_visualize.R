@@ -820,6 +820,13 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
             resultatt = resultatt,
             addwater = watsel,
             maptype = mapsel,
+            zoom = map_zoom(
+              fset$sit, sites,
+              px_w = input$plot_width * input$plot_dpi,
+              px_h = input$plot_height * input$plot_dpi,
+              maptype = mapsel,
+              max_tiles = 100
+            ),
             bssize = input$plot_fontsize
           ) +
             ggplot2::labs(title = plot_title())
@@ -966,6 +973,18 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
         mapsel <- NULL
       }
 
+      # basemap detail to match the plot's size on screen
+      cd <- session$clientData
+      px_ratio <- if (is.null(cd$pixelratio)) 1 else cd$pixelratio
+      out_id <- paste0("output_", session$ns("map_plot"))
+      zoom <- map_zoom(
+        fsetls()$sit, sites,
+        px_w = cd[[paste0(out_id, "_width")]] * px_ratio,
+        px_h = cd[[paste0(out_id, "_height")]] * px_ratio,
+        maptype = mapsel,
+        max_tiles = 36
+      )
+
       show_plot_errors({
         anlzMWRmap(
           res = fsetls()$res,
@@ -977,6 +996,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
           resultatt = resultatt,
           addwater = watsel,
           maptype = mapsel,
+          zoom = zoom,
           bssize = 18,
           warn = FALSE
         ) +
