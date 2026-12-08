@@ -138,7 +138,7 @@ user_session <- function(user, url, data, flow, delay, out_csv, browser,
   b$Page$navigate(url, wait_ = FALSE)
   if (!ok(wait_for("connect", t,
     "window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()",
-    timeout = 60))) {
+    timeout = 180))) {
     return(invisible(NULL))
   }
 
@@ -161,7 +161,13 @@ user_session <- function(user, url, data, flow, delay, out_csv, browser,
       b$DOM$setFileInputFiles(
         files = list(file.path(files_dir, files[[id]])), nodeId = node$nodeId
       )
-      if (!ok(wait_for(paste0("upload_", id), t, settle = 1))) {
+      # Under load the browser looks idle before the server has read the
+      # file, so wait for the app to report it loaded. Moving on early lets
+      # the swarm open tabs the app has not shown yet, which no person can do.
+      loaded <- sprintf(
+        "$('#upload-%s_status').text().indexOf('Data loaded') >= 0", id
+      )
+      if (!ok(wait_for(paste0("upload_", id), t, loaded, settle = 1))) {
         return(invisible(NULL))
       }
       close_modal()

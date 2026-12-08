@@ -34,7 +34,7 @@ commands below use bash syntax, which Command Prompt and PowerShell garble.
 `R` is not on the PATH, so define a shortcut first:
 
 ```bash
-alias Rscript='"/c/Program Files/R/R-4.3.2/bin/Rscript.exe"'
+alias Rscript="'$(ls -d "/c/Program Files/R/R-"*/bin/Rscript.exe | sort -V | tail -1)'"
 ```
 
 You need:
@@ -94,8 +94,8 @@ outputs change, because the replay must match what the app sends.
 | S1 | `WORKERS=1 NAME=S1_cannon bash loadtest/run_shinycannon.sh` and `Rscript loadtest/swarm.R --users 1 --window 0 --out loadtest/results/S1_swarm` | Baseline timings for one user |
 | S2 | `WORKERS=10 NAME=S2 bash loadtest/run_shinycannon.sh` | Lag at a medium room size |
 | S3 | `WORKERS=25 NAME=S3 bash loadtest/run_shinycannon.sh` | The upper end of a workshop |
-| S4 | `Rscript loadtest/swarm.R --users 2 --data upload --flow full --window 20 --out loadtest/results/S4` | People uploading the example files at once |
-| S5 | `Rscript loadtest/swarm.R --users 2 --data test --flow qc_rush --window 10 --out loadtest/results/S5` | Everyone requesting the QC report at nearly the same time |
+| S4 | `Rscript loadtest/swarm.R --users 5 --data upload --flow full --window 20 --out loadtest/results/S4` | People uploading the example files at once |
+| S5 | `Rscript loadtest/swarm.R --users 5 --data test --flow qc_rush --window 10 --out loadtest/results/S5` | Everyone requesting the QC report at nearly the same time |
 | S6 | S3's command with `WORKERS=20 NAME=S6` and S4's command with `--monitor FALSE --out loadtest/results/S6`, started together in two terminals | A realistic mixed workshop |
 
 shinycannon runs each user through the recording repeatedly for `MINUTES`
@@ -128,7 +128,8 @@ limits are set at the top of `summarize.R`.
 
 - **This PC's limits.** Each swarm user costs about 0.3 to 0.4 GB of memory
   for its browser and R process. On a PC with about 3 GB free, 5 users ran
-  out of memory and 2 users worked. shinycannon is much lighter, so use it
+  out of memory and 2 users worked. With 5 GB or more free, 5 users work.
+  Lower `--users` on a smaller PC. shinycannon is much lighter, so use it
   for the large user counts. To run more browsers, run the swarm from a second
   computer with `--url http://<this-pc>:3839`.
 - **Step timings.** Each swarm step runs from the action (a click, a tab
@@ -152,3 +153,11 @@ limits are set at the top of `summarize.R`.
 - **The harness detects failures.** Restarting the container during a swarm
   (`docker restart masswater-lt`) is recorded as disconnected users and a
   container kill, and the run fails.
+- **Uploads under load.** A swarm upload step ends only when the app shows
+  "Data loaded" for that file. Under load the browser looks idle before the
+  server has read the file. A swarm that moved on at that point opened tabs
+  the app had not shown yet, which no person can do, and the app's later
+  hide and show of those tabs left a blank page that never drew its plot.
+- **Connecting under load.** The connect step allows 180 seconds. In S6 new
+  users took about 2 minutes to load the page, and a shorter limit cut their
+  runs short before any other step was timed.

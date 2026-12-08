@@ -12,6 +12,7 @@
 #              session (default 5)
 #   NAME       results folder name under loadtest/results (default sc_<WORKERS>)
 #   RECORDING  recording to replay (default loadtest/recordings/recording.log)
+#   RSCRIPT    path to Rscript (default the newest R in C:/Program Files/R)
 #
 # Example:
 #   WORKERS=10 MINUTES=5 NAME=S2 bash loadtest/run_shinycannon.sh
@@ -23,7 +24,7 @@ MINUTES="${MINUTES:-5}"
 NAME="${NAME:-sc_$WORKERS}"
 RECORDING="${RECORDING:-loadtest/recordings/recording.log}"
 OUT="loadtest/results/$NAME"
-RSCRIPT="/c/Program Files/R/R-4.3.2/bin/Rscript.exe"
+RSCRIPT="${RSCRIPT:-$(ls -d "/c/Program Files/R/R-"*/bin/Rscript.exe | sort -V | tail -1)}"
 
 [ -f loadtest/tools/shinycannon.jar ] || { echo "Missing loadtest/tools/shinycannon.jar (see loadtest/README.md)"; exit 1; }
 [ -f "$RECORDING" ] || { echo "Missing $RECORDING. Run: Rscript loadtest/record.R"; exit 1; }
