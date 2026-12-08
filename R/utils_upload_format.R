@@ -244,14 +244,15 @@ format_custom_results <- function(
 #'
 #' @noRd
 results_to_mwr <- function(dat, in_format, val_format) {
-  msg <- "Uploading result data..."
-  dat <- readxl::read_excel(dat$datapath, na = c("NA", "na", "")) |>
+  dat_path <- if (is.character(dat)) dat else dat$datapath # for testing
+  
+  dat <- readxl::read_excel(dat_path, na = c("NA", "na", "")) |>
     dplyr::mutate_if(function(x) !lubridate::is.POSIXct(x), as.character)
+  
+  message("Uploading result data... ok\n")
 
   # Drop blank rows
   dat <- dat[!apply(is.na(dat), 1, all), ]
-
-  message(msg, " ok\n")
   
   # Define variables
   custom_format <- val_format$resdat
@@ -282,8 +283,9 @@ results_to_mwr <- function(dat, in_format, val_format) {
 #'
 #' @noRd
 sites_to_mwr <- function(dat, in_format, val_format) {
-  # Read excel
-  dat <- readxl::read_excel(dat$datapath, na = c("NA", "na", "")) |>
+  dat_path <- if (is.character(dat)) dat else dat$datapath # for testing
+  
+  dat <- readxl::read_excel(dat_path, na = c("NA", "na", "")) |>
     dplyr::mutate_if(function(x) !lubridate::is.POSIXct(x), as.character)
 
   message("Uploading site metadata... ok\n")
@@ -322,7 +324,7 @@ sites_to_mwr <- function(dat, in_format, val_format) {
 upload_custom_dat <- function(
     file, in_format, read_function, val_log, val_dat, val_format
   ) {
-  val_log$msg <- "Uploading data..."
+  val_log$msg <- ""
   val_dat$raw_dat <- NULL
   
   result <- tryCatch(

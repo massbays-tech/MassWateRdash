@@ -136,3 +136,62 @@ test_that("format_custom_results works", {
     df_out
   )
 })
+
+test_that("results_to_mwr works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleResults.xlsx", 
+    package = "MassWateR"
+  )
+  val_format <- formatDat$new()
+  
+  # Use snapshot, not expect_equal, due to minute differences in rounding &
+  # column type
+  expect_snapshot(
+    suppressWarnings(
+      suppressMessages(
+        results_to_mwr(mwr_xls, "masswater", val_format)
+      )
+    )
+  )
+})
+
+test_that("sites_to_mwr works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleSites.xlsx", 
+    package = "MassWateR"
+  )
+  val_format <- formatDat$new()
+  
+  # Use snapshot, not expect_equal, due to minute differences in column type
+  expect_snapshot(
+    suppressMessages(
+      sites_to_mwr(mwr_xls, "masswater", val_format)
+    )
+  )
+})
+
+test_that("upload_custom_dat works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleSites.xlsx", 
+    package = "MassWateR"
+  )
+  val_log <- validationLog$new()
+  val_res <- uploadDat$new()
+  val_format <- formatDat$new()
+  
+  upload_custom_dat(
+    mwr_xls, "masswater", sites_to_mwr, val_log, val_res, val_format
+  )
+  
+  expect_equal(
+    val_log$msg,
+    "Uploading site metadata... ok\n"
+  )
+  
+  expect_null(val_res$dat)
+  expect_null(val_res$raw_dat)
+  expect_snapshot(val_res$temp_dat)
+})
