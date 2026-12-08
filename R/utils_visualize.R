@@ -153,12 +153,15 @@ map_tile_secs <- c(
 #'
 #' @param maptype String. Basemap name.
 #' @param secs Numeric. Seconds allowed for fetching tiles.
-#' @param cap Numeric. Most tiles allowed for any basemap.
+#' @param cap Numeric. Most tiles allowed for any basemap. This limits memory:
+#' `anlzMWRmap()` peaks at about 170 MB plus 5 MB per tile, so 48 tiles peak
+#' near 410 MB. MassWateR versions that drew the basemap with tidyterra used
+#' about 22 MB per tile and were killed on the 1.9 GB server at 81 tiles.
 #'
 #' @return Number of tiles to pass as `max_tiles` to `map_zoom()`.
 #'
 #' @noRd
-map_max_tiles <- function(maptype, secs, cap = 100) {
+map_max_tiles <- function(maptype, secs, cap = 48) {
   per_tile <- if (isTRUE(maptype %in% names(map_tile_secs))) {
     map_tile_secs[[maptype]]
   } else {

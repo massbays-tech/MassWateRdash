@@ -95,10 +95,11 @@ test_that("map_zoom matches basemap detail to the map extent and plot size", {
 
 test_that("map_max_tiles gives slow basemaps fewer tiles", {
   expect_lt(
-    map_max_tiles("OpenStreetMap.DE", secs = 15),
-    map_max_tiles("Esri.WorldImagery", secs = 15)
+    map_max_tiles("OpenStreetMap.DE", secs = 5),
+    map_max_tiles("Esri.WorldImagery", secs = 5, cap = 100)
   )
-  expect_lte(map_max_tiles("Esri.WorldImagery", secs = 1000), 100)
+  # the memory cap holds however much time is allowed
+  expect_identical(map_max_tiles("Esri.WorldImagery", secs = 1000), 48)
   expect_gte(map_max_tiles("OpenStreetMap.France", secs = 0), 4)
-  expect_identical(map_max_tiles("unknown", secs = 10), 40)
+  expect_identical(map_max_tiles("unknown", secs = 10, cap = 100), 40)
 })
