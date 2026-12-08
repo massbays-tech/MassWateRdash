@@ -49,10 +49,11 @@ test_that("from_format_upload works", {
   val_log <- validationLog$new()
   val_visible <- editVisible$new()
   val_dat <- uploadDat$new()
+  
+  val_dat$temp_dat <- tst$sitdat
 
   # Test
   from_format_upload(
-    df = tst$sitdat,
     retry_fn = retry_fns$sitdat,
     data_name = "sitdat",
     val_log = val_log,
@@ -157,7 +158,8 @@ test_that("write_frecom_xlsx writes a file readMWRfrecom can read", {
   pth <- tempfile(fileext = ".xlsx")
   write_frecom_xlsx(frecomdat, pth)
 
-  out <- suppressMessages(MassWateR::readMWRfrecom(pth))
+  # Use suppressWarnings else get 38 warnings for coercing text to numeric
+  out <- suppressWarnings(suppressMessages(MassWateR::readMWRfrecom(pth)))
   expect_equal(
     as.data.frame(out),
     as.data.frame(frecomdat),

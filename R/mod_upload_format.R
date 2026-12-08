@@ -123,14 +123,14 @@ mod_upload_format_ui <- function(id) {
 #' @param id String. Namespace ID for module.
 #'
 #' @noRd
-mod_upload_format_server <- function(id) {
+mod_upload_format_server <- function(
+    id, val_log, val_visible, val_res, val_sit
+  ) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
     # Set R6 classes, gargoyle ----
-    val_log <- validationLog$new()
-    val_res <- uploadDat$new()
-    val_sit <- uploadDat$new()
+    local_log <- validationLog$new()
     val_format <- formatDat$new()
     
     gargoyle::init("format_dat")
@@ -211,7 +211,7 @@ mod_upload_format_server <- function(id) {
       upload_custom_format(
         file = input$result_custom, 
         read_function = custom_result_format, 
-        val_log = val_log, 
+        val_log = local_log, 
         val_format = val_format
       )
       gargoyle::trigger("format_dat")
@@ -228,13 +228,28 @@ mod_upload_format_server <- function(id) {
         file = input$result_upload, 
         in_format = input$in_format,
         read_function = results_to_mwr, 
-        val_log = val_log, 
+        val_log = local_log, 
         val_dat = val_res, 
         val_format = val_format
       )
       gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$result_upload)
+    
+    # * MassWateR checks ----
+    observe({
+      req(val_res$temp_dat)
+      
+      from_format_upload(
+        retry_fn = retry_fns$resdat,
+        data_name = "resdat",
+        val_log = val_log,
+        val_visible = val_visible,
+        val_dat = val_res
+      )
+      gargoyle::trigger("data_upload")
+    }) |>
+      bindEvent(gargoyle::watch("format_dat"))
 
     # Upload site data -----
     # * Custom format ----
@@ -244,7 +259,7 @@ mod_upload_format_server <- function(id) {
       upload_custom_format(
         file = input$site_custom, 
         read_function = custom_site_format, 
-        val_log = val_log, 
+        val_log = local_log, 
         val_format = val_format
       )
       gargoyle::trigger("format_dat")
@@ -261,17 +276,37 @@ mod_upload_format_server <- function(id) {
         file = input$site_upload, 
         in_format = input$in_format,
         read_function = sites_to_mwr, 
-        val_log = val_log, 
+        val_log = local_log, 
         val_dat = val_sit, 
         val_format = val_format
       )
       gargoyle::trigger("format_dat")
     }) |>
       bindEvent(input$site_upload)
+    
+    # * MassWateR checks ----
+    observe({
+      req(val_sit$temp_dat)
+      
+      from_format_upload(
+        retry_fn = retry_fns$sitdat,
+        data_name = "sitdat",
+        val_log = val_log,
+        val_visible = val_visible,
+        val_dat = val_sit
+      )
+      gargoyle::trigger("data_upload")
+      showNotification(
+        "Sites data loaded from format converter",
+        type = "message",
+        duration = 4
+      )
+    }) |>
+      bindEvent(gargoyle::watch("format_dat"))
 
     # Validation messages ----
     output$validation_messages <- renderUI({
-      format_log(val_log$msg)
+      format_log(local_log$msg)
     })
     
     # Data status ----
@@ -322,28 +357,6 @@ mod_upload_format_server <- function(id) {
         HTML("<span style='color:#9c9c9c'>N/A</span>")
       }
     })
-    
-    out_resdat <- reactive({
-      val_res$temp_dat
-    }) |>
-      bindEvent(gargoyle::watch("format_dat"))
-    
-    out_sitdat <- reactive({
-      val_sit$temp_dat
-    }) |>
-      bindEvent(gargoyle::watch("format_dat"))
-    
 
-    # Return data ----
-    return(
-      list(
-        dat_results = reactive({
-          out_resdat
-        }),
-        dat_sites = reactive({
-          out_sitdat
-        })
-      )
-    )
   })
 }
