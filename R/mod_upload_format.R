@@ -307,7 +307,8 @@ mod_upload_format_server <- function(
     # Validation messages ----
     output$validation_messages <- renderUI({
       format_log(local_log$msg)
-    })
+    }) |>
+      bindEvent(gargoyle::watch("format_dat"))
     
     # Data status ----
     output$result_status <- renderUI({
