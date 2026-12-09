@@ -248,6 +248,12 @@ mod_upload_format_server <- function(
         val_dat = val_res
       )
       gargoyle::trigger("data_upload")
+      
+      showNotification(
+        "Results data loaded from format converter",
+        type = "message",
+        duration = 4
+      )
     }) |>
       bindEvent(gargoyle::watch("format_dat"))
 
@@ -296,6 +302,7 @@ mod_upload_format_server <- function(
         val_dat = val_sit
       )
       gargoyle::trigger("data_upload")
+      
       showNotification(
         "Sites data loaded from format converter",
         type = "message",
