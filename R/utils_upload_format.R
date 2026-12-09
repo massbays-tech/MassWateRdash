@@ -146,7 +146,7 @@ custom_site_format <- function(.data) {
 upload_custom_format <- function(
     file, read_function, data_name, val_log, val_format
   ) {
-  val_log$msg <- "Uploading custom format..."
+  val_log$msg <- ""
   
   result <- tryCatch(
     {
