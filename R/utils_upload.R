@@ -195,7 +195,7 @@ write_results_review <- function(src, file) {
 #'
 #' @noRd
 from_format_upload <- function(
-  df, retry_fn, data_name, val_log, val_visible, val_dat
+  retry_fn, data_name, val_log, val_visible, val_dat
 ) {
   val_log$msg <- ""
   val_dat$raw_dat <- NULL
@@ -203,11 +203,11 @@ from_format_upload <- function(
 
   result <- tryCatch(
     {
-      val_log$catch_msg(retry_fn(df))
+      val_log$catch_msg(retry_fn(val_dat$temp_dat))
     },
     error = function(e) {
       val_log$msg <- paste0("Error processing ", data_name, ": ", e$message)
-      val_dat$raw_dat <- df
+      val_dat$raw_dat <- val_dat$temp_dat
       val_visible[[data_name]] <- TRUE
       NULL
     }

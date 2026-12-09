@@ -135,7 +135,13 @@ mod_upload_server <- function(id, active_tab) {
     )
 
     # Modules ----
-    wqf <- mod_upload_format_server("reformat")
+    mod_upload_format_server(
+      "reformat",
+      val_log = val_log,
+      val_visible = val_visible,
+      val_res = val_res,
+      val_sit = val_sit
+    )
     mod_upload_repair_server(
       "resdat_editor",
       dat_name = "resdat",
@@ -180,46 +186,6 @@ mod_upload_server <- function(id, active_tab) {
     )
 
     # Format data ----
-    observe({
-      req(wqf$dat_results())
-
-      from_format_upload(
-        wqf$dat_results(),
-        retry_fn = retry_fns$resdat,
-        data_name = "resdat",
-        val_log = val_log,
-        val_visible = val_visible,
-        val_dat = val_res
-      )
-      gargoyle::trigger("data_upload")
-      showNotification(
-        "Results data loaded from format converter",
-        type = "message",
-        duration = 4
-      )
-    }) |>
-      bindEvent(wqf$dat_results())
-
-    observe({
-      req(wqf$dat_sites())
-
-      from_format_upload(
-        wqf$dat_sites(),
-        retry_fn = retry_fns$sitdat,
-        data_name = "sitdat",
-        val_log = val_log,
-        val_visible = val_visible,
-        val_dat = val_sit
-      )
-      gargoyle::trigger("data_upload")
-      showNotification(
-        "Sites data loaded from format converter",
-        type = "message",
-        duration = 4
-      )
-    }) |>
-      bindEvent(wqf$dat_sites())
-
     observe({
       showModal(
         modalDialog(

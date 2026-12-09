@@ -1,19 +1,3 @@
-test_that("capture_local_messages works", {
-  test_fun <- function() {
-    message("This is a message")
-
-    "This is the result"
-  }
-
-  expect_equal(
-    capture_local_messages(test_fun()),
-    list(
-      dat = "This is the result",
-      msg = "This is a message"
-    )
-  )
-})
-
 test_that("try_rename works", {
   df_in <- data.frame(
     Param = c("DO", "foo", "DO sat", "DO")
@@ -151,4 +135,63 @@ test_that("format_custom_results works", {
     ),
     df_out
   )
+})
+
+test_that("results_to_mwr works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleResults.xlsx", 
+    package = "MassWateR"
+  )
+  val_format <- formatDat$new()
+  
+  # Use snapshot, not expect_equal, due to minute differences in rounding &
+  # column type
+  expect_snapshot(
+    suppressWarnings(
+      suppressMessages(
+        results_to_mwr(mwr_xls, "masswater", val_format)
+      )
+    )
+  )
+})
+
+test_that("sites_to_mwr works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleSites.xlsx", 
+    package = "MassWateR"
+  )
+  val_format <- formatDat$new()
+  
+  # Use snapshot, not expect_equal, due to minute differences in column type
+  expect_snapshot(
+    suppressMessages(
+      sites_to_mwr(mwr_xls, "masswater", val_format)
+    )
+  )
+})
+
+test_that("upload_custom_dat works", {
+  mwr_xls <- system.file(
+    "extdata", 
+    "ExampleSites.xlsx", 
+    package = "MassWateR"
+  )
+  val_log <- validationLog$new()
+  val_res <- uploadDat$new()
+  val_format <- formatDat$new()
+  
+  upload_custom_dat(
+    mwr_xls, "masswater", sites_to_mwr, val_log, val_res, val_format
+  )
+  
+  expect_equal(
+    val_log$msg,
+    "Uploading site metadata... ok\n"
+  )
+  
+  expect_null(val_res$dat)
+  expect_null(val_res$raw_dat)
+  expect_snapshot(val_res$temp_dat)
 })
