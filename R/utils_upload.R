@@ -170,7 +170,7 @@ from_format_upload <- function(
     },
     error = function(e) {
       val_log$msg <- paste0("Error processing ", data_name, ": ", e$message)
-      val_dat$raw_dat <- df
+      val_dat$raw_dat <- val_dat$temp_dat
       val_visible[[data_name]] <- TRUE
       NULL
     }
