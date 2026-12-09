@@ -417,8 +417,8 @@ mod_upload_server <- function(id, active_tab) {
     review_src <- reactiveVal(NULL)
     observe(review_src(input$resdat$datapath)) |>
       bindEvent(input$resdat)
-    observe(review_src(wqf$dat_results())) |>
-      bindEvent(wqf$dat_results())
+    observe(review_src(val_res$temp_dat)) |>
+      bindEvent(gargoyle::watch("format_dat"))
 
     review_file <- tempfile("masswater_results_review_", fileext = ".xlsx")
     review_source <- NULL
