@@ -57,6 +57,7 @@ Imports:
     htmltools,
     htmlwidgets,
     lubridate,
+    markdown,
     MassWateR,
     mirai (>= 2.0.0),
     promises,

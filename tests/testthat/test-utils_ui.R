@@ -96,3 +96,20 @@ test_that("dl_btn works", {
     dl_btn("foo", "Download", size = "foofy")
   )
 })
+
+test_that("help_markdown renders every help page without warnings and keeps image links (issue #26)", {
+  pths <- c(
+    app_sys("app/www/overview.md"),
+    list.files(app_sys("app/www/help"), pattern = "\\.md$", full.names = TRUE)
+  )
+  expect_length(pths, 6)
+
+  for (pth in pths) {
+    expect_no_warning(help_markdown(pth))
+  }
+
+  # the workflow diagram is served from the toimg resource path, not embedded
+  html <- as.character(help_markdown(app_sys("app/www/help/upload.md")))
+  expect_match(html, 'src="toimg/help/workflow.png"', fixed = TRUE)
+  expect_no_match(html, "data:image", fixed = TRUE)
+})

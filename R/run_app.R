@@ -154,7 +154,7 @@ run_app <- function(...) {
         bslib::nav_panel(
           title = "",
           class = "card-scroll",
-          shiny::includeMarkdown(app_sys("app/www/overview.md"))
+          help_markdown(app_sys("app/www/overview.md"))
         )
       )
     ),

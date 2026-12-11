@@ -105,3 +105,23 @@ help_btn <- function(id) {
     title = "Show help for this tab"
   )
 }
+
+#' Render a help markdown file
+#'
+#' @description `help_markdown()` renders a markdown file in `inst/app/www` to
+#' HTML, like `shiny::includeMarkdown()`, but leaves image links as they are.
+#' Since markdown 2.0 the rendering is done by litedown, which by default
+#' embeds local images in the HTML. The help images are served through the
+#' `toimg` resource path, so litedown can't find them on disk and warns.
+#' Leaving the links alone lets the browser load the images as usual.
+#'
+#' @param path String. Path to the markdown file.
+#'
+#' @return HTML.
+#'
+#' @noRd
+help_markdown <- function(path) {
+  html <- markdown::mark(path, output = NULL, options = "-embed_resources")
+  Encoding(html) <- "UTF-8"
+  HTML(html)
+}
