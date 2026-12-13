@@ -2,7 +2,7 @@
 #'
 #' @description Builds and launches the MassWateR Dashboard Shiny app. Works
 #' whether the package is loaded via `pkgload::load_all()` (local development,
-#' Docker) or a real install (`remotes::install_github()` then `library()`),
+#' Docker) or a real install (`install.packages()` from R-universe then `library()`),
 #' since app assets are resolved with `app_sys()` rather than relative paths.
 #'
 #' @param ... Arguments passed on to `shiny::shinyApp()`.

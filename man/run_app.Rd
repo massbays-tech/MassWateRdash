@@ -15,6 +15,6 @@ A shiny app object.
 \description{
 Builds and launches the MassWateR Dashboard Shiny app. Works
 whether the package is loaded via \code{pkgload::load_all()} (local development,
-Docker) or a real install (\code{remotes::install_github()} then \code{library()}),
+Docker) or a real install (\code{install.packages()} from R-universe then \code{library()}),
 since app assets are resolved with \code{app_sys()} rather than relative paths.
 }

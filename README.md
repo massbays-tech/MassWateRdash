@@ -22,12 +22,12 @@ shiny::runApp()
 
 This is the workflow to use if you're running the app within an IDE (e.g., RStudio).
 
-### Package install (remotes::install_github)
+### Package install (R-universe)
 
-To use the dashboard without cloning the repo, install it directly as a package.  This is also done locally within an IDE (e.g., RStudio):
+To use the dashboard without cloning the repo, install it directly as a package from [R-universe](https://massbays-tech.r-universe.dev).  This is also done locally within an IDE (e.g., RStudio).  MassWateR and the other dependencies are installed at the same time:
 
 ```r
-remotes::install_github("massbays-tech/MassWateRdash")
+install.packages("MassWateRdash", repos = c("https://massbays-tech.r-universe.dev", "https://cloud.r-project.org"))
 library(MassWateRdash)
 run_app()
 ```
