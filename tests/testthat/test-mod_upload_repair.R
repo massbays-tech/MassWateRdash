@@ -33,7 +33,7 @@ testServer(
 
 test_that("module ui works", {
   ui <- mod_upload_repair_ui(id = "test", dat_name = "resdat")
-  golem::expect_shinytaglist(ui)
+  expect_s3_class(ui, "shiny.tag.list")
   # Check that formals have not been removed
   fmls <- formals(mod_upload_repair_ui)
   for (i in c("id")) {

@@ -19,10 +19,10 @@ RUN R -e "install.packages('tinytex')" && \
 
 # CRAN packages not already in rocker/shiny-verse
 RUN R -e "install.packages(c( \
-    'bslib', 'bsicons', 'here', 'shinyWidgets', \
+    'bslib', 'shinyWidgets', \
     'writexl', 'reactable', 'reactable.extras', 'flextable', \
     'markdown', 'remotes', 'shinyjs', \
-    'config', 'gargoyle', 'golem', 'pkgload', 'mirai' \
+    'gargoyle', 'pkgload', 'mirai' \
   ), repos='https://packagemanager.posit.co/cran/latest')"
 
 # GitHub packages. MASSWATER_PKG_REF is the latest MassWateR commit, which

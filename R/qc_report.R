@@ -144,7 +144,7 @@ qc_report_server <- function(input, output, session, fsetls) {
     switch(phase(),
       working = tags$p("Your download will start automatically. You can keep using the dashboard."),
       ready = tags$p("Your report is ready. You can download it again."),
-      error = htmltools::tagList(
+      error = shiny::tagList(
         tags$p("Your report couldn't be prepared. Try the download again."),
         tags$details(
           tags$summary("Details"),

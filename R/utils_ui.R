@@ -79,7 +79,7 @@ dl_btn <- function(id, label, block = TRUE, size = "md") {
     block = block,
     size = size
   )
-  htmltools::tagAppendAttributes(
+  shiny::tagAppendAttributes(
     btn,
     style = "background-color: #64C147 !important; border-color: #64C147 !important; color: white !important;"
   )

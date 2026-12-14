@@ -175,7 +175,7 @@ mod_upload_repair_row_server <- function(id, val_repair, dat_name) {
       reactable::reactable(
         dat_filter(),
         columns = react_style(),
-        rowStyle = htmlwidgets::JS(
+        rowStyle = reactable::JS(
           "function(rowInfo) {
               if (rowInfo.values['bad_row'] == true) {
                 return { backgroundColor: '#f9cfb4' }

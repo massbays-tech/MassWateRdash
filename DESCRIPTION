@@ -46,22 +46,16 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 Imports: 
-    bsicons,
     bslib,
-    config,
     dplyr,
     flextable,
     gargoyle,
     ggplot2,
-    golem,
-    htmltools,
-    htmlwidgets,
     lubridate,
     markdown,
     MassWateR,
     mirai (>= 2.0.0),
     promises,
-    pkgload,
     R6,
     reactable,
     reactable.extras,

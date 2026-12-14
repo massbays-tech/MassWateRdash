@@ -29,7 +29,7 @@ testServer(
 
 test_that("module ui works", {
   ui <- mod_visualize_ui(id = "test")
-  golem::expect_shinytaglist(ui)
+  expect_s3_class(ui, "shiny.tag.list")
   # Check that formals have not been removed
   fmls <- formals(mod_visualize_ui)
   for (i in c("id")) {

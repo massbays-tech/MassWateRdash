@@ -407,7 +407,7 @@ mod_upload_server <- function(id, active_tab) {
         return(NULL)
       }
       dl_btn(ns("dl_resview"), "Review Results values", block = TRUE, size = "xs") |>
-        htmltools::tagAppendAttributes(
+        shiny::tagAppendAttributes(
           title = "Download a spreadsheet of unique values in each results column"
         )
     })

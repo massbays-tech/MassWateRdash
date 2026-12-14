@@ -127,7 +127,7 @@ run_app <- function(...) {
         style = "display: none; position: fixed; bottom: 15px; right: 15px; z-index: 9999;
                  background: rgba(0,0,0,0.6); color: white; padding: 5px 12px;
                  border-radius: 4px; font-size: 0.85em;",
-        bsicons::bs_icon("arrow-repeat"),
+        shiny::icon("arrows-rotate"),
         " Thinking..."
       ),
       tags$style(
