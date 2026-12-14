@@ -810,7 +810,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
         } else {
           watsel <- if (isTRUE(input$watsel == "NULL")) NULL else input$watsel
           mapsel <- if (isTRUE(input$mapsel == "NULL")) NULL else input$mapsel
-          anlzMWRmap(
+          map_with_water(
             res = fset$res,
             param = param,
             acc = fset$acc,
@@ -819,6 +819,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
             site = sites,
             resultatt = resultatt,
             addwater = watsel,
+            useapi = map_useapi(fset$sit, sites),
             maptype = mapsel,
             zoom = map_zoom(
               fset$sit, sites,
@@ -986,7 +987,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
       )
 
       show_plot_errors({
-        anlzMWRmap(
+        map_with_water(
           res = fsetls()$res,
           param = param,
           acc = fsetls()$acc,
@@ -995,6 +996,7 @@ mod_visualize_server <- function(id, fsetls, active_tab) {
           site = sites,
           resultatt = resultatt,
           addwater = watsel,
+          useapi = map_useapi(fsetls()$sit, sites),
           maptype = mapsel,
           zoom = zoom,
           bssize = 18,

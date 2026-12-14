@@ -67,6 +67,7 @@ Imports:
     reactable.extras,
     readxl,
     rlang,
+    sf,
     shiny,
     shinyjs,
     shinyWidgets,

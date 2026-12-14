@@ -262,3 +262,91 @@ map_tile_count <- function(bbox, z) {
   ny <- tile_y(bbox[["ymin"]]) - tile_y(bbox[["ymax"]]) + 1
   nx * ny
 }
+
+#' Check if the map needs the NHD API for water features
+#'
+#' @description `map_useapi()` returns `TRUE` if any selected site is outside
+#' the area covered by the MassWateRdata water feature layers that
+#' [MassWateR::anlzMWRmap()] uses by default. Those sites need
+#' `useapi = TRUE` to show water features. The covered area is an approximate
+#' outline built by `data-raw/nhd_coverage.R`, which includes Massachusetts,
+#' the Connecticut and Merrimack River watersheds in Vermont and New
+#' Hampshire, and parts of CT, RI, and NY. Sites near the coast and on islands
+#' in Massachusetts are inside.
+#'
+#' @param sit Data frame of site metadata.
+#' @param sites Character vector of selected site IDs.
+#' @param coverage `sfc` polygon of the covered area in EPSG 26986.
+#'
+#' @return `TRUE` if any selected site with coordinates is outside the
+#' covered area, otherwise `FALSE`.
+#'
+#' @noRd
+map_useapi <- function(sit, sites, coverage = nhd_coverage) {
+  if (is.null(sit) || length(sites) == 0) {
+    return(FALSE)
+  }
+
+  sel <- sit[sit$`Monitoring Location ID` %in% sites, , drop = FALSE]
+  lon <- suppressWarnings(as.numeric(sel$`Monitoring Location Longitude`))
+  lat <- suppressWarnings(as.numeric(sel$`Monitoring Location Latitude`))
+  ok <- is.finite(lon) & is.finite(lat)
+  if (!any(ok)) {
+    return(FALSE)
+  }
+
+  pts <- sf::st_sfc(
+    lapply(which(ok), function(i) sf::st_point(c(lon[i], lat[i]))),
+    crs = 4326
+  )
+  pts <- sf::st_transform(pts, sf::st_crs(coverage))
+  any(lengths(sf::st_intersects(pts, coverage)) == 0)
+}
+
+#' Map results, without water features if the NHD API fails
+#'
+#' @description `map_with_water()` calls [MassWateR::anlzMWRmap()], using the
+#' NHD API for water features when `useapi` is `TRUE`. The API can be slow or
+#' unavailable, so if that call fails the map is made again without water
+#' features and a notification explains why. A failure that also happens
+#' without water features is not caused by the API and is passed on.
+#'
+#' @param ... Arguments passed on to [MassWateR::anlzMWRmap()].
+#' @param addwater String for the water feature detail, or `NULL` for none.
+#' @param useapi Logical. Get water features from the NHD API.
+#' @param session Shiny session for the notification, or `NULL` for none.
+#' @param mapfun Function that makes the map, for testing.
+#'
+#' @return A ggplot object.
+#'
+#' @noRd
+map_with_water <- function(..., addwater = NULL, useapi = FALSE,
+                           session = shiny::getDefaultReactiveDomain(),
+                           mapfun = anlzMWRmap) {
+  if (is.null(addwater) || !isTRUE(useapi)) {
+    return(mapfun(..., addwater = addwater, useapi = FALSE))
+  }
+
+  tryCatch(
+    mapfun(..., addwater = addwater, useapi = TRUE),
+    error = function(e) {
+      if (inherits(e, "shiny.silent.error") || inherits(e, "validation")) {
+        stop(e)
+      }
+      p <- mapfun(..., addwater = NULL, useapi = FALSE)
+      if (!is.null(session)) {
+        shiny::showNotification(
+          paste(
+            "Water features for these sites come from the USGS National",
+            "Hydrography Dataset service, which did not respond. The map is",
+            "shown without water features. Try again later."
+          ),
+          type = "warning",
+          duration = 15,
+          session = session
+        )
+      }
+      p
+    }
+  )
+}

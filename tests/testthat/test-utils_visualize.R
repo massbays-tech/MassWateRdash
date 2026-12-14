@@ -103,3 +103,83 @@ test_that("map_max_tiles gives slow basemaps fewer tiles", {
   expect_gte(map_max_tiles("OpenStreetMap.France", secs = 0), 4)
   expect_identical(map_max_tiles("unknown", secs = 10, cap = 100), 40)
 })
+
+test_that("map_useapi uses the NHD API only for sites outside the MassWateRdata area", {
+  sit <- rbind(
+    tst$sitdat[, 1:4],
+    data.frame(
+      "Monitoring Location ID" = c("PTOWN", "NANT", "CONCNH", "PORTME", "BURLVT", "NOXY"),
+      "Monitoring Location Name" = c("Provincetown harbor", "Nantucket", "Concord NH", "Portland ME", "Burlington VT", "No coordinates"),
+      "Monitoring Location Latitude" = c(42.048, 41.284, 43.21, 43.66, 44.48, NA),
+      "Monitoring Location Longitude" = c(-70.186, -70.099, -71.54, -70.26, -73.21, NA),
+      check.names = FALSE
+    )
+  )
+
+  # example sites, coastal and island sites in Massachusetts, and the
+  # Merrimack watershed in New Hampshire use the MassWateRdata layers
+  expect_false(map_useapi(sit, tst$sitdat$`Monitoring Location ID`))
+  expect_false(map_useapi(sit, c("PTOWN", "NANT", "CONCNH")))
+
+  # any site outside the area needs the API
+  expect_true(map_useapi(sit, "PORTME"))
+  expect_true(map_useapi(sit, "BURLVT"))
+  expect_true(map_useapi(sit, c("ABT-026", "PORTME")))
+
+  # nothing to check
+  expect_false(map_useapi(NULL, "ABT-026"))
+  expect_false(map_useapi(sit, character(0)))
+  expect_false(map_useapi(sit, "NOXY"))
+})
+
+test_that("map_with_water passes useapi only when water features are shown", {
+  calls <- list()
+  mapfun <- function(...) {
+    calls[[length(calls) + 1]] <<- list(...)
+    "map"
+  }
+
+  expect_identical(map_with_water(param = "DO", addwater = "medium", useapi = FALSE, mapfun = mapfun), "map")
+  expect_identical(map_with_water(param = "DO", addwater = NULL, useapi = TRUE, mapfun = mapfun), "map")
+  expect_identical(map_with_water(param = "DO", addwater = "low", useapi = TRUE, mapfun = mapfun), "map")
+
+  expect_identical(sapply(calls, `[[`, "useapi"), c(FALSE, FALSE, TRUE))
+  expect_identical(calls[[1]]$addwater, "medium")
+  expect_null(calls[[2]]$addwater)
+  expect_identical(calls[[3]]$param, "DO")
+})
+
+test_that("map_with_water draws the map without water features if the NHD API fails", {
+  calls <- list()
+  mapfun <- function(...) {
+    args <- list(...)
+    calls[[length(calls) + 1]] <<- args
+    if (isTRUE(args$useapi)) {
+      stop("\tRequest for NHD streams/flowlines failed: Timeout was reached")
+    }
+    "map without water"
+  }
+
+  # notification sent to the session
+  sent <- NULL
+  session <- list(sendNotification = function(type, message) sent <<- message)
+
+  result <- map_with_water(param = "DO", addwater = "medium", useapi = TRUE, session = session, mapfun = mapfun)
+  expect_identical(result, "map without water")
+  expect_length(calls, 2)
+  expect_null(calls[[2]]$addwater)
+  expect_false(calls[[2]]$useapi)
+  expect_match(sent$html, "did not respond")
+  expect_identical(sent$type, "warning")
+
+  # no session, no notification
+  expect_identical(map_with_water(param = "DO", addwater = "medium", useapi = TRUE, session = NULL, mapfun = mapfun), "map without water")
+})
+
+test_that("map_with_water passes on errors that are not caused by the NHD API", {
+  mapfun <- function(...) stop("No data for DO")
+  expect_error(
+    map_with_water(param = "DO", addwater = "medium", useapi = TRUE, session = NULL, mapfun = mapfun),
+    "No data for DO"
+  )
+})

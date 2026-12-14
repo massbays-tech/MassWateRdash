@@ -83,6 +83,9 @@ mwr_unit <- c(
   "s.u.", "S/m", "ug/l", "umol/l", "uS/cm"
 )
 
+# Approximate area covered by the MassWateRdata water feature layers, built by
+# nhd_coverage.R
+nhd_coverage <- readRDS("data-raw/nhd_coverage.rds")
 
 usethis::use_data(
   file_signatures,
@@ -91,6 +94,7 @@ usethis::use_data(
   mwr_activity,
   mwr_param,
   mwr_unit,
+  nhd_coverage,
   overwrite = TRUE,
   internal = TRUE
 )
