@@ -210,3 +210,20 @@ test_that("write_results_review works from a file path or a data frame", {
   suppressMessages(write_results_review(df, from_df))
   expect_equal(readxl::read_excel(from_df), path_review)
 })
+
+test_that("check_param works", {
+  df <- data.frame(
+    foo = c("pH", "DO", "hewwo", "Ortho P"),
+    bar = c("pH", "DO", "POP", "Ortho P")
+  )
+  
+  expect_equal(
+    check_param(df, "bar"),
+    df
+  )
+  
+  expect_error(
+    check_param(df, "foo"),
+    regexp = "\n\tUnknown parameter in foo on row"
+  )
+})

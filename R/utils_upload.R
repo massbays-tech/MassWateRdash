@@ -299,3 +299,30 @@ write_frecom_xlsx <- function(frecomdat, path) {
   writexl::write_xlsx(out, path, col_names = FALSE)
   invisible(path)
 }
+
+#' Check parameter names
+#'
+#' @description `check_param()` checks if the parameters in a target column are
+#' accepted by MassWateR.
+#'
+#' @param .data Dataframe. 
+#' @param col_name String. Column name.
+#'
+#' @return Either dataframe or error message. 
+#'
+#' @noRd
+check_param <- function(.data, col_name) {
+  x <- unique(.data[[col_name]])
+  y <- setdiff(x, mwr_param)
+  y <- y[!is.na(y)]
+  if (length(y) > 0) {
+    rws <- which(.data[[col_name]] %in% y)
+    
+    stop(
+      "\n\tUnknown parameter in ", col_name, " on row(s): ", 
+      paste(rws, collapse = ", "), call. = FALSE
+    )
+  }
+  
+  .data
+}
