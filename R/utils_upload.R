@@ -194,16 +194,14 @@ write_results_review <- function(src, file) {
 #' @param val_dat R6 class. Must contain variables `raw_dat`, `dat`
 #'
 #' @noRd
-from_format_upload <- function(
-  retry_fn, data_name, val_log, val_visible, val_dat
-) {
+from_format_upload <- function(data_name, val_log, val_visible, val_dat) {
   val_log$msg <- ""
   val_dat$raw_dat <- NULL
   val_visible[[data_name]] <- FALSE
 
   result <- tryCatch(
     {
-      val_log$catch_msg(retry_fn(val_dat$temp_dat))
+      val_log$catch_msg(retry_fns[[data_name]](val_dat$temp_dat))
     },
     error = function(e) {
       val_log$msg <- paste0("Error processing ", data_name, ": ", e$message)
@@ -305,10 +303,10 @@ write_frecom_xlsx <- function(frecomdat, path) {
 #' @description `check_param()` checks if the parameters in a target column are
 #' accepted by MassWateR.
 #'
-#' @param .data Dataframe. 
+#' @param .data Dataframe.
 #' @param col_name String. Column name.
 #'
-#' @return Either dataframe or error message. 
+#' @return Either dataframe or error message.
 #'
 #' @noRd
 check_param <- function(.data, col_name) {
@@ -317,12 +315,14 @@ check_param <- function(.data, col_name) {
   y <- y[!is.na(y)]
   if (length(y) > 0) {
     rws <- which(.data[[col_name]] %in% y)
-    
+
     stop(
-      "\n\tUnknown parameter in ", col_name, " on row(s): ", 
-      paste(rws, collapse = ", "), call. = FALSE
+      "\tChecking ", col_name, " formats...\n\t", col_name, 
+      " not included in approved parameters: ", paste(y, collapse = "; "), 
+      " in row(s) ", paste(rws, collapse = ", "),
+      call. = FALSE
     )
   }
-  
+
   .data
 }

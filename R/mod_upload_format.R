@@ -243,7 +243,6 @@ mod_upload_format_server <- function(
       req(val_res$temp_dat)
 
       from_format_upload(
-        retry_fn = retry_fns$resdat,
         data_name = "resdat",
         val_log = val_log,
         val_visible = val_visible,
@@ -298,7 +297,6 @@ mod_upload_format_server <- function(
       req(val_sit$temp_dat)
 
       from_format_upload(
-        retry_fn = retry_fns$sitdat,
         data_name = "sitdat",
         val_log = val_log,
         val_visible = val_visible,

@@ -54,7 +54,6 @@ test_that("from_format_upload works", {
 
   # Test
   from_format_upload(
-    retry_fn = retry_fns$sitdat,
     data_name = "sitdat",
     val_log = val_log,
     val_visible = val_visible,
@@ -213,17 +212,20 @@ test_that("write_results_review works from a file path or a data frame", {
 
 test_that("check_param works", {
   df <- data.frame(
-    foo = c("pH", "DO", "hewwo", "Ortho P"),
-    bar = c("pH", "DO", "POP", "Ortho P")
+    bad_param = c("pH", "DO", "hewwo", "Ortho P"),
+    good_param = c("pH", "DO", "POP", "Ortho P")
   )
   
   expect_equal(
-    check_param(df, "bar"),
+    check_param(df, "good_param"),
     df
   )
   
   expect_error(
-    check_param(df, "foo"),
-    regexp = "\n\tUnknown parameter in foo on row"
+    check_param(df, "bad_param"),
+    regexp = paste0(
+      "Checking bad_param formats...",
+      "\n\tbad_param not included in approved parameters: hewwo in row"
+    )
   )
 })
