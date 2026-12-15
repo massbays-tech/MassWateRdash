@@ -33,13 +33,3 @@ formatDat <- R6::R6Class(
     }
   )
 )
-
-extraParam <- R6::R6Class(
-  "extraParam",
-  public = list(
-    par_list = NULL,
-    initialize = function(par_list = NULL) {
-      self$par_list <- NULL
-    }
-  )
-)

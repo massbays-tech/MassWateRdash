@@ -212,20 +212,19 @@ test_that("write_results_review works from a file path or a data frame", {
 
 test_that("check_param works", {
   df <- data.frame(
-    bad_param = c("pH", "DO", "hewwo", "Ortho P"),
-    good_param = c("pH", "DO", "POP", "Ortho P")
-  )
-  
-  expect_equal(
-    check_param(df, "good_param"),
-    df
+    Parameter = c("pH", "DO", "hewwo", "Ortho P")
   )
   
   expect_error(
-    check_param(df, "bad_param"),
+    check_param(df, "Parameter"),
     regexp = paste0(
-      "Checking bad_param formats...",
-      "\n\tbad_param not included in approved parameters: hewwo in row"
+      "Checking Parameter formats...",
+      "\n\tParameter not included in approved parameters: hewwo in row"
     )
+  )
+  
+  expect_equal(
+    check_param(df, "Parameter", ignore_par = "hewwo"),
+    df
   )
 })

@@ -71,10 +71,6 @@ test_that("parse_error_locations works", {
     list(col_indices = integer(0), cell_map = list())
   )
 })
-#
-#
-# test_that("handle_retry works", {
-# })
 
 test_that("parse_repeat_errors works", {
   # No errors

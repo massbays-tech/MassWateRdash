@@ -272,6 +272,7 @@ update_hot_rows <- function(.data) {
 handle_retry <- function(.data, data_name, val_log, val_visible, val_dat) {
   val_log$msg <- ""
   edited_df <- .data
+  ignore_par <- if (data_name == "sitdat") NULL else val_visible$ignore_par
 
   # Persist edits into raw_data_states so they survive a failed retry and the
   # re-rendered table reflects the user's work on the next round of checks
@@ -279,7 +280,7 @@ handle_retry <- function(.data, data_name, val_log, val_visible, val_dat) {
 
   result <- tryCatch(
     {
-      val_log$catch_msg(retry_fns[[data_name]](edited_df))
+      val_log$catch_msg(retry_fns[[data_name]](edited_df, ignore_par))
     },
     error = function(e) {
       val_log$msg <- paste0("Error in ", data_name, ": ", e$message)
