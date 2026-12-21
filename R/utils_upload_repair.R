@@ -234,6 +234,7 @@ update_hot_col <- function(.data, raw_dat) {
 #' @noRd
 update_hot_var <- function(.data, raw_dat) {
   dat_var <- .data |>
+    as.data.frame() |>  # bug fix
     dplyr::filter(.data[["Replace With"]] != " ")
 
   if (nrow(dat_var) == 0) {
