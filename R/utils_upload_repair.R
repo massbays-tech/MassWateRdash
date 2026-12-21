@@ -154,7 +154,8 @@ parse_repeat_errors <- function(dat, locs) {
   ndat |>
     dplyr::filter(.data$n > 1) |>
     dplyr::rename(!!new_col := !!target_col, "Row Count" = "n") |>
-    dplyr::mutate("Replace With" = NA, .before = "Row Count")
+    dplyr::mutate("Replace With" = NA, .before = "Row Count") |>
+    dplyr::mutate("Accept" = FALSE, .before = "Replace With")
 }
 
 #' Generate list of suggested variables
@@ -227,25 +228,34 @@ update_hot_col <- function(.data, raw_dat) {
 #' include the columns "Delete Rows", "Invalid [...]", and "Replace With".
 #' @param raw_dat Dataframe containing raw data. This is the table that will be
 #' updated.
+#' @param val_visible R6 class. 
 #'
 #' @return Updated dataframe. Updated variables are either updated or removed.
 #' If no changes can be made, returns `NULL`.
 #'
 #' @noRd
-update_hot_var <- function(.data, raw_dat) {
-  dat_var <- .data |>
-    as.data.frame() |>  # bug fix
-    dplyr::filter(.data[["Replace With"]] != " ")
+update_hot_var <- function(.data, raw_dat, val_visible) {
+  # Define variables
+  dat_var <- as.data.frame(.data) # Bug fix
+  old_col <- colnames(dat_var)[1]
+  target_col <- gsub("Invalid ", "", old_col)
+  
+  accept_var <- dplyr::filter(dat_var, .data$Accept == TRUE)
+  
+  if (nrow(accept_var) > 0) {
+    accept_var <- accept_var[, old_col]
+    val_visible$update_ignore_par(accept_var)
+  }
+  
+  dat_var <- dat_var |>  
+    dplyr::filter(.data[["Replace With"]] != " ", .data$Accept == FALSE)
 
   if (nrow(dat_var) == 0) {
     return(NULL)
   }
 
-  old_col <- colnames(dat_var)[1]
-  target_col <- gsub("Invalid ", "", old_col)
-
-  old_var <- dat_var[, 1]
-  new_var <- dat_var[, 2]
+  old_var <- dat_var[, old_col]
+  new_var <- dat_var[, "Replace With"]
 
   wqformat::update_var(raw_dat, target_col, old_var, new_var)
 }

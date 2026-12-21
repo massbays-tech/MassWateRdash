@@ -115,6 +115,7 @@ test_that("parse_repeat_errors works", {
 
   df_out <- data.frame(
     "Invalid Activity Type" = c("bar", "foo"),
+    "Accept" = FALSE,
     "Replace With" = NA,
     "Row Count" = c(4, 5),
     check.names = FALSE
@@ -169,6 +170,7 @@ test_that("update_hot_var works", {
 
   df_hot <- data.frame(
     "Invalid Activity Type" = c("bar", "foo", "foofy"),
+    Accept = c(FALSE, FALSE, TRUE),
     "Replace With" = c(
       "Quality Control Sample-Lab Duplicate", "Sample-Routine",
       "Quality Control-Calibration Check"
@@ -177,11 +179,19 @@ test_that("update_hot_var works", {
     check.names = FALSE
   )
 
+  df_out <- tst$resdat
+  df_out[4, "Activity Type"] <- "foofy"
+  
   # Test
+  val_visible <- editVisible$new()
+  expect_null(val_visible$ignore_par)  # R6 before update_hot_var
+  
   expect_equal(
-    update_hot_var(df_hot, df_bad),
-    tst$resdat
+    update_hot_var(df_hot, df_bad, val_visible),
+    df_out
   )
+  
+  expect_equal(val_visible$ignore_par, "foofy")  # R6 after update_hot_var
 })
 
 test_that("update_hot_rows works", {

@@ -85,7 +85,16 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
               "edit_var",
               bslib::card(
                 bslib::card_header("Invalid Variables"),
-                reactable::reactableOutput(ns("var_table"))
+                bslib::card_body(
+                  reactable::reactableOutput(ns("var_table"))
+                ),
+                bslib::card_body(
+                  fillable = FALSE,
+                  actionButton(
+                    ns("view_rows"),
+                    "Edit Individual Rows"
+                  )
+                )
               )
             ),
             tabPanelBody(
@@ -130,6 +139,11 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
       updateTabsetPanel(inputId = "tabset", selected = tab)
     }) |>
       bindEvent(gargoyle::watch("init_repair"))
+    
+    observe({
+      updateTabsetPanel(inputId = "tabset", selected = "edit_row")
+    }) |>
+      bindEvent(input$view_rows)
 
     # Validation message ----
     output$modal_msgs <- renderUI({
@@ -191,20 +205,30 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
       }
 
       target_col <- names(val_repair$locs$cell_map)[1]
+      is_par <- target_col %in% c("Parameter", "Characteristic Name")
 
       var_list <- if (target_col == "Activity Type") {
         c(" ", mwr_activity)
       } else if (target_col == "Activity Depth/Height Unit") {
         c(" ", "ft", "m")
-      } else if (target_col %in% c("Parameter", "Characteristic Name")) {
+      } else if (is_par) {
         c(" ", mwr_param)
       } else {
         c(" ", mwr_unit)
       }
+      
+      show_ignore <- if (is_par) TRUE else FALSE
 
       reactable::reactable(
         val_repair$df_var,
         columns = list(
+          "Accept" = reactable::colDef(
+            cell = reactable.extras::checkbox_extra(
+              ns("accept_var"), class = "checkbox-extra"
+            ),
+            align = "left",
+            show = show_ignore
+          ),
           "Replace With" = reactable::colDef(
             cell = reactable.extras::dropdown_extra(
               ns("new_var"), var_list, class = "dropdown-extra"
@@ -224,6 +248,18 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
       gargoyle::trigger("update_var")
     }) |>
       bindEvent(input$new_var)
+    
+    observe({
+      gargoyle::watch("update_var")
+      
+      val <- input$accept_var
+      val_repair$df_var[val$row, val$column] <- val$value
+      
+      print(val_repair$df_var)
+      
+      gargoyle::trigger("update_var")
+    }) |>
+      bindEvent(input$accept_var)
 
     # Retry ----
     observe({
@@ -236,13 +272,10 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
           update_hot_col(val_dat$raw_dat) |>
           handle_retry(dat_name, val_log, val_visible, val_dat)
       } else if (input$tabset == "edit_var") {
-        edited_df <- update_hot_var(val_repair$df_var, val_dat$raw_dat)
-
-        if (is.null(edited_df)) {
-          updateTabsetPanel(inputId = "tabset", selected = "edit_row")
-        } else {
-          handle_retry(edited_df, dat_name, val_log, val_visible, val_dat)
-        }
+        edited_df <- update_hot_var(
+          val_repair$df_var, val_dat$raw_dat, val_visible
+        ) |>
+          handle_retry(dat_name, val_log, val_visible, val_dat)
       } else {
         update_hot_rows(val_repair$df_row) |>
           handle_retry(dat_name, val_log, val_visible, val_dat)

@@ -89,6 +89,7 @@ test_that("validationLog$parse_msg works - repeat row error", {
     test_class$df_var,
     data.frame(
       "Invalid Activity Type" = c("Bar", "Foo"),
+      "Accept" = FALSE,
       "Replace With" = NA,
       "Row Count" = 5,
       check.names = FALSE
