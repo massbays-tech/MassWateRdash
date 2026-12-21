@@ -25,6 +25,7 @@ read_results_cells <- function(path) {
   suppressWarnings(readxl::read_excel(path, na = c("NA", "na", ""), guess_max = Inf))
 }
 
+# raw_read_fns -----
 raw_read_fns <- list(
   resdat = function(path) {
     dplyr::mutate(read_results_cells(path), dplyr::across(dplyr::everything(), as.character))
@@ -73,6 +74,7 @@ read_upload_results <- function(path) {
 }
 
 # Retry functions: run check + format on an edited data frame from the repair editor
+# retry_fns ----
 retry_fns <- list(
   resdat = function(df, ignore_par) {
     if (
@@ -105,6 +107,31 @@ retry_fns <- list(
   }
 )
 
+# upload_fns ----
+upload_fns <- list(
+  resdat = function(df, ignore_par) {
+    read_upload_results(df) |>
+      check_param("Characteristic Name", ignore_par)
+  },
+  accdat = function(df, ignore_par) {
+    readMWRacc(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  frecomdat = function(df, ignore_par) {
+    readMWRfrecom(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  sitdat = function(df, ignore_par = NULL) readMWRsites(df),
+  wqxdat = function(df, ignore_par) {
+    readMWRwqx(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  censdat = function(df, ignore_par) {
+    readMWRcens(df) |>
+      check_param("Parameter", ignore_par)
+  }
+)
+
 #' File upload
 #'
 #' @description `fl_upload()` ...
@@ -120,7 +147,7 @@ retry_fns <- list(
 #'
 #' @noRd
 fl_upload <- function(
-  file, read_function, data_name, val_log, val_visible, val_dat
+  file, data_name, val_log, val_visible, val_dat
 ) {
   req(file)
 
@@ -132,7 +159,9 @@ fl_upload <- function(
 
   result <- tryCatch(
     {
-      val_log$catch_msg(read_function(dat_path))
+      val_log$catch_msg(
+        upload_fns[[data_name]](dat_path, val_visible$ignore_par)
+      )
     },
     error = function(e) {
       raw <- if (inherits(e, "masswater_results_input_error")) {

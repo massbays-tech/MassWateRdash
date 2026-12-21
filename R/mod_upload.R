@@ -202,7 +202,7 @@ mod_upload_server <- function(id, active_tab) {
     # Upload & validate -----
     observe({
       fl_upload(
-        input$resdat, read_upload_results, "resdat", val_log, val_visible, val_res
+        input$resdat, "resdat", val_log, val_visible, val_res
       )
       gargoyle::trigger("data_upload")
     }) |>
@@ -210,7 +210,7 @@ mod_upload_server <- function(id, active_tab) {
 
     observe({
       fl_upload(
-        input$accdat, readMWRacc, "accdat", val_log, val_visible, val_acc
+        input$accdat, "accdat", val_log, val_visible, val_acc
       )
       gargoyle::trigger("data_upload")
     }) |>
@@ -218,7 +218,7 @@ mod_upload_server <- function(id, active_tab) {
 
     observe({
       fl_upload(
-        input$frecomdat, readMWRfrecom, "frecomdat", val_log, val_visible,
+        input$frecomdat, "frecomdat", val_log, val_visible,
         val_frecom
       )
       gargoyle::trigger("data_upload")
@@ -227,7 +227,7 @@ mod_upload_server <- function(id, active_tab) {
 
     observe({
       fl_upload(
-        input$sitdat, readMWRsites, "sitdat", val_log, val_visible, val_sit
+        input$sitdat, "sitdat", val_log, val_visible, val_sit
       )
       gargoyle::trigger("data_upload")
     }) |>
@@ -235,7 +235,7 @@ mod_upload_server <- function(id, active_tab) {
 
     observe({
       fl_upload(
-        input$wqxdat, readMWRwqx, "wqxdat", val_log, val_visible, val_wqx
+        input$wqxdat, "wqxdat", val_log, val_visible, val_wqx
       )
       gargoyle::trigger("data_upload")
     }) |>
@@ -243,7 +243,7 @@ mod_upload_server <- function(id, active_tab) {
 
     observe({
       fl_upload(
-        input$censdat, readMWRcens, "censdat", val_log, val_visible, val_cens
+        input$censdat, "censdat", val_log, val_visible, val_cens
       )
       gargoyle::trigger("data_upload")
     }) |>

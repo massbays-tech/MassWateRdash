@@ -12,7 +12,6 @@ test_that("fl_upload works", {
   # Test
   fl_upload(
     file = df_sitdat,
-    read_function = readMWRsites,
     data_name = "sitdat",
     val_log = val_log,
     val_visible = val_visible,
@@ -186,7 +185,7 @@ test_that("results upload matches the package reader and keeps the failed input 
   })
   result <- uploadDat$new()
   visibility <- editVisible$new()
-  fl_upload(invalid, read_upload_results, "resdat", validationLog$new(), visibility, result)
+  fl_upload(invalid, "resdat", validationLog$new(), visibility, result)
   expect_identical(reads, 1L)
   expect_null(result$dat)
   expect_true(visibility$resdat)
