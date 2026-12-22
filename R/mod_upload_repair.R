@@ -243,7 +243,7 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
       gargoyle::watch("update_var")
 
       val <- input$new_var
-      val_repair$df_var[val$row, "Replace With"] <- val$value
+      val_repair$df_var[val$row, val$column] <- val$value
 
       gargoyle::trigger("update_var")
     }) |>
@@ -255,13 +255,11 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
       val <- input$accept_var
       val_repair$df_var[val$row, val$column] <- val$value
       
-      print(val_repair$df_var)
-      
       gargoyle::trigger("update_var")
     }) |>
       bindEvent(input$accept_var)
 
-    # Retry ----
+      # Retry ----
     observe({
       gargoyle::watch("update_col")
       gargoyle::watch("update_var")

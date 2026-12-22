@@ -251,7 +251,7 @@ update_hot_var <- function(.data, raw_dat, val_visible) {
     dplyr::filter(.data[["Replace With"]] != " ", .data$Accept == FALSE)
 
   if (nrow(dat_var) == 0) {
-    return(NULL)
+    return(raw_dat)
   }
 
   old_var <- dat_var[, old_col]
