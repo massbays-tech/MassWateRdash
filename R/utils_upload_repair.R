@@ -139,7 +139,7 @@ parse_repeat_errors <- function(dat, locs) {
   problem_rows <- locs$cell_map[[target_col]]
   chk <- target_col %in% par_list & length(problem_rows) > 0
 
-  if (length(problem_rows) < 10 & !chk) {
+  if (length(problem_rows) < 10 && !chk) {
     return(NULL)
   }
 
@@ -148,7 +148,7 @@ parse_repeat_errors <- function(dat, locs) {
     dplyr::filter(!is.na(.data[[target_col]])) |>
     dplyr::count(.data[[target_col]])
 
-  if (max(ndat$n) < 5 & !chk) return(NULL)
+  if (max(ndat$n) < 5 && !chk) return(NULL)
   
   if (!chk) ndat <- dplyr::filter(ndat, .data$n > 1)
 

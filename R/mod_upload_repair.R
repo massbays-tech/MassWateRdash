@@ -259,7 +259,7 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
     }) |>
       bindEvent(input$accept_var)
 
-      # Retry ----
+    # Retry ----
     observe({
       gargoyle::watch("update_col")
       gargoyle::watch("update_var")
@@ -270,7 +270,7 @@ mod_upload_repair_server <- function(id, dat_name, val_log, val_visible, val_dat
           update_hot_col(val_dat$raw_dat) |>
           handle_retry(dat_name, val_log, val_visible, val_dat)
       } else if (input$tabset == "edit_var") {
-        edited_df <- update_hot_var(
+        update_hot_var(
           val_repair$df_var, val_dat$raw_dat, val_visible
         ) |>
           handle_retry(dat_name, val_log, val_visible, val_dat)

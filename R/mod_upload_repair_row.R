@@ -69,7 +69,7 @@ mod_upload_repair_row_server <- function(id, val_repair, dat_name) {
       gargoyle::watch("update_row")
 
       if (!filter_rows()) {
-        return (val_repair$df_row)
+        return(val_repair$df_row)
       }
 
       dplyr::filter(val_repair$df_row, .data$bad_row == TRUE)
