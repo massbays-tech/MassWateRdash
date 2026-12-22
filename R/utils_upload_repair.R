@@ -124,10 +124,12 @@ parse_error_locations <- function(msg, col_names = NULL) {
 # Parse repeat errors
 parse_repeat_errors <- function(dat, locs) {
   target_col <- names(locs$cell_map)[1]
+  new_col <- paste("Invalid", target_col)
 
+  par_list <- c("Parameter", "Characteristic Name")
   col_list <- c(
-    "Parameter", "Characteristic Name", "uom", "Activity Depth/Height Unit",
-    "Result Unit", "Activity Type"
+    par_list, "uom", "Activity Depth/Height Unit", "Result Unit", 
+    "Activity Type"
   )
 
   if (is.null(target_col) || !target_col %in% col_list) {
@@ -135,8 +137,9 @@ parse_repeat_errors <- function(dat, locs) {
   }
 
   problem_rows <- locs$cell_map[[target_col]]
+  chk <- target_col %in% par_list & length(problem_rows) > 0
 
-  if (length(problem_rows) < 10) {
+  if (length(problem_rows) < 10 & !chk) {
     return(NULL)
   }
 
@@ -145,14 +148,11 @@ parse_repeat_errors <- function(dat, locs) {
     dplyr::filter(!is.na(.data[[target_col]])) |>
     dplyr::count(.data[[target_col]])
 
-  if (max(ndat$n) < 5) {
-    return(NULL)
-  }
-
-  new_col <- paste("Invalid", target_col)
+  if (max(ndat$n) < 5 & !chk) return(NULL)
+  
+  if (!chk) ndat <- dplyr::filter(ndat, .data$n > 1)
 
   ndat |>
-    dplyr::filter(.data$n > 1) |>
     dplyr::rename(!!new_col := !!target_col, "Row Count" = "n") |>
     dplyr::mutate("Replace With" = NA, .before = "Row Count") |>
     dplyr::mutate("Accept" = FALSE, .before = "Replace With")
