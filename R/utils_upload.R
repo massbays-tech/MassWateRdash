@@ -25,6 +25,7 @@ read_results_cells <- function(path) {
   suppressWarnings(readxl::read_excel(path, na = c("NA", "na", ""), guess_max = Inf))
 }
 
+# raw_read_fns -----
 raw_read_fns <- list(
   resdat = function(path) {
     dplyr::mutate(read_results_cells(path), dplyr::across(dplyr::everything(), as.character))
@@ -73,8 +74,9 @@ read_upload_results <- function(path) {
 }
 
 # Retry functions: run check + format on an edited data frame from the repair editor
+# retry_fns ----
 retry_fns <- list(
-  resdat = function(df) {
+  resdat = function(df, ignore_par) {
     if (
       "Activity Start Date" %in% names(df) &&
         !lubridate::is.POSIXct(df$`Activity Start Date`)
@@ -83,13 +85,51 @@ retry_fns <- list(
         as.character(df$`Activity Start Date`)
       )
     }
-    formMWRresults(checkMWRresults(df, warn = TRUE))
+    formMWRresults(checkMWRresults(df, warn = TRUE)) |>
+      check_param("Characteristic Name", ignore_par)
   },
-  accdat = function(df) formMWRacc(checkMWRacc(df, warn = TRUE)),
-  frecomdat = function(df) formMWRfrecom(checkMWRfrecom(df, warn = TRUE)),
-  sitdat = function(df) checkMWRsites(df),
-  wqxdat = function(df) formMWRwqx(checkMWRwqx(df, warn = TRUE)),
-  censdat = function(df) formMWRcens(checkMWRcens(df, warn = TRUE))
+  accdat = function(df, ignore_par) {
+    formMWRacc(checkMWRacc(df, warn = TRUE)) |>
+      check_param("Parameter", ignore_par)
+  },
+  frecomdat = function(df, ignore_par) {
+    formMWRfrecom(checkMWRfrecom(df, warn = TRUE)) |>
+      check_param("Parameter", ignore_par)
+  },
+  sitdat = function(df, ignore_par = NULL) checkMWRsites(df),
+  wqxdat = function(df, ignore_par) {
+    formMWRwqx(checkMWRwqx(df, warn = TRUE)) |>
+      check_param("Parameter", ignore_par)
+  },
+  censdat = function(df, ignore_par) {
+    formMWRcens(checkMWRcens(df, warn = TRUE)) |>
+      check_param("Parameter", ignore_par)
+  }
+)
+
+# upload_fns ----
+upload_fns <- list(
+  resdat = function(df, ignore_par) {
+    read_upload_results(df) |>
+      check_param("Characteristic Name", ignore_par)
+  },
+  accdat = function(df, ignore_par) {
+    readMWRacc(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  frecomdat = function(df, ignore_par) {
+    readMWRfrecom(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  sitdat = function(df, ignore_par = NULL) readMWRsites(df),
+  wqxdat = function(df, ignore_par) {
+    readMWRwqx(df) |>
+      check_param("Parameter", ignore_par)
+  },
+  censdat = function(df, ignore_par) {
+    readMWRcens(df) |>
+      check_param("Parameter", ignore_par)
+  }
 )
 
 #' File upload
@@ -107,7 +147,7 @@ retry_fns <- list(
 #'
 #' @noRd
 fl_upload <- function(
-  file, read_function, data_name, val_log, val_visible, val_dat
+  file, data_name, val_log, val_visible, val_dat
 ) {
   req(file)
 
@@ -119,7 +159,9 @@ fl_upload <- function(
 
   result <- tryCatch(
     {
-      val_log$catch_msg(read_function(dat_path))
+      val_log$catch_msg(
+        upload_fns[[data_name]](dat_path, val_visible$ignore_par)
+      )
     },
     error = function(e) {
       raw <- if (inherits(e, "masswater_results_input_error")) {
@@ -189,21 +231,22 @@ write_results_review <- function(src, file) {
 #' @param data_name String. Data name.
 #' @param val_log R6 class. Must contain function catch_msg and variables msg,
 #' edit_dat.
-#' @param val_visible R6 class. TRUE and FALSE values on whether to show/hide
-#' the edits for each var
+#' @param val_visible R6 class. `TRUE` and `FALSE` values indicate whether to 
+#' show/hide the edits for each var
 #' @param val_dat R6 class. Must contain variables `raw_dat`, `dat`
 #'
 #' @noRd
-from_format_upload <- function(
-  retry_fn, data_name, val_log, val_visible, val_dat
-) {
+from_format_upload <- function(data_name, val_log, val_visible, val_dat) {
   val_log$msg <- ""
   val_dat$raw_dat <- NULL
   val_visible[[data_name]] <- FALSE
+  
+  df <- val_dat$temp_dat
+  ignore_par <- if (data_name == "sitdat") NULL else val_visible$ignore_par
 
   result <- tryCatch(
     {
-      val_log$catch_msg(retry_fn(val_dat$temp_dat))
+      val_log$catch_msg(retry_fns[[data_name]](df, ignore_par))
     },
     error = function(e) {
       val_log$msg <- paste0("Error processing ", data_name, ": ", e$message)
@@ -298,4 +341,37 @@ write_frecom_xlsx <- function(frecomdat, path) {
 
   writexl::write_xlsx(out, path, col_names = FALSE)
   invisible(path)
+}
+
+#' Check parameter names
+#'
+#' @description `check_param()` checks if the parameters in a target column are
+#' accepted by MassWateR.
+#'
+#' @param .data Dataframe.
+#' @param col_name String. Column name.
+#' @param ignore_par String or list. Parameters to exclude from check. Default
+#' value `NULL`.
+#'
+#' @return Either dataframe or error message.
+#'
+#' @noRd
+check_param <- function(.data, col_name, ignore_par = NULL) {
+  in_par <- unique(.data[[col_name]])
+  ok_par <- c(mwr_param, ignore_par)
+  bad_par <- setdiff(in_par, ok_par)
+  bad_par <- bad_par[!is.na(bad_par)]
+  
+  if (length(bad_par) > 0) {
+    rws <- which(.data[[col_name]] %in% bad_par)
+
+    stop(
+      "\tChecking ", col_name, " formats...\n\t", col_name, 
+      " not included in approved parameters: ", paste(bad_par, collapse = "; "), 
+      " in row(s) ", paste(rws, collapse = ", "),
+      call. = FALSE
+    )
+  }
+
+  .data
 }

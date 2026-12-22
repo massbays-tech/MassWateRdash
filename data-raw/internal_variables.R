@@ -56,14 +56,15 @@ mwr_activity <- c(
   "Quality Control Sample-Lab Spike", "Quality Control-Meter Lab Duplicate",
   "Quality Control-Meter Lab Blank", "Quality Control-Calibration Check"
 )
-mwr_param <- unique(c(
+mwr_param <- sort(unique(c(
   unlist(MassWateR::paramsMWR$`Simple Parameter`), 
   unlist(MassWateR::paramsMWR$`WQX Parameter`)
-))
+)))
 mwr_unit <- strsplit(MassWateR::paramsMWR$`Units of measure`, ",") |>
   unlist() |>
   trimws() |>
-  unique()
+  unique() |>
+  sort()
 mwr_unit <- c(mwr_unit, "% recovery")
 
 # Approximate area covered by the MassWateRdata water feature layers, built by

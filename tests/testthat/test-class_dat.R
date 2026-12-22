@@ -3,7 +3,7 @@ test_that("uploadDat works", {
   
   df_test <- data.frame(
     foo = c("A", "B", "C"),
-    bar = c(1,2,3)
+    bar = c(1, 2, 3)
   )
   
   # Test - default values

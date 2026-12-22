@@ -124,10 +124,12 @@ parse_error_locations <- function(msg, col_names = NULL) {
 # Parse repeat errors
 parse_repeat_errors <- function(dat, locs) {
   target_col <- names(locs$cell_map)[1]
+  new_col <- paste("Invalid", target_col)
 
+  par_list <- c("Parameter", "Characteristic Name")
   col_list <- c(
-    "Parameter", "Characteristic Name", "uom", "Activity Depth/Height Unit",
-    "Result Unit", "Activity Type"
+    par_list, "uom", "Activity Depth/Height Unit", "Result Unit", 
+    "Activity Type"
   )
 
   if (is.null(target_col) || !target_col %in% col_list) {
@@ -135,8 +137,9 @@ parse_repeat_errors <- function(dat, locs) {
   }
 
   problem_rows <- locs$cell_map[[target_col]]
+  chk <- target_col %in% par_list & length(problem_rows) > 0
 
-  if (length(problem_rows) < 10) {
+  if (length(problem_rows) < 10 && !chk) {
     return(NULL)
   }
 
@@ -145,16 +148,14 @@ parse_repeat_errors <- function(dat, locs) {
     dplyr::filter(!is.na(.data[[target_col]])) |>
     dplyr::count(.data[[target_col]])
 
-  if (max(ndat$n) < 5) {
-    return(NULL)
-  }
-
-  new_col <- paste("Invalid", target_col)
+  if (max(ndat$n) < 5 && !chk) return(NULL)
+  
+  if (!chk) ndat <- dplyr::filter(ndat, .data$n > 1)
 
   ndat |>
-    dplyr::filter(.data$n > 1) |>
     dplyr::rename(!!new_col := !!target_col, "Row Count" = "n") |>
-    dplyr::mutate("Replace With" = NA, .before = "Row Count")
+    dplyr::mutate("Replace With" = NA, .before = "Row Count") |>
+    dplyr::mutate("Accept" = FALSE, .before = "Replace With")
 }
 
 #' Generate list of suggested variables
@@ -227,24 +228,34 @@ update_hot_col <- function(.data, raw_dat) {
 #' include the columns "Delete Rows", "Invalid [...]", and "Replace With".
 #' @param raw_dat Dataframe containing raw data. This is the table that will be
 #' updated.
+#' @param val_visible R6 class. 
 #'
 #' @return Updated dataframe. Updated variables are either updated or removed.
 #' If no changes can be made, returns `NULL`.
 #'
 #' @noRd
-update_hot_var <- function(.data, raw_dat) {
-  dat_var <- .data |>
-    dplyr::filter(.data[["Replace With"]] != " ")
-
-  if (nrow(dat_var) == 0) {
-    return(NULL)
-  }
-
+update_hot_var <- function(.data, raw_dat, val_visible) {
+  # Define variables
+  dat_var <- as.data.frame(.data) # Bug fix
   old_col <- colnames(dat_var)[1]
   target_col <- gsub("Invalid ", "", old_col)
+  
+  accept_var <- dplyr::filter(dat_var, .data$Accept == TRUE)
+  
+  if (nrow(accept_var) > 0) {
+    accept_var <- accept_var[, old_col]
+    val_visible$update_ignore_par(accept_var)
+  }
+  
+  dat_var <- dat_var |>  
+    dplyr::filter(.data[["Replace With"]] != " ", .data$Accept == FALSE)
 
-  old_var <- dat_var[, 1]
-  new_var <- dat_var[, 2]
+  if (nrow(dat_var) == 0) {
+    return(raw_dat)
+  }
+
+  old_var <- dat_var[, old_col]
+  new_var <- dat_var[, "Replace With"]
 
   wqformat::update_var(raw_dat, target_col, old_var, new_var)
 }
@@ -272,6 +283,7 @@ update_hot_rows <- function(.data) {
 handle_retry <- function(.data, data_name, val_log, val_visible, val_dat) {
   val_log$msg <- ""
   edited_df <- .data
+  ignore_par <- if (data_name == "sitdat") NULL else val_visible$ignore_par
 
   # Persist edits into raw_data_states so they survive a failed retry and the
   # re-rendered table reflects the user's work on the next round of checks
@@ -279,7 +291,7 @@ handle_retry <- function(.data, data_name, val_log, val_visible, val_dat) {
 
   result <- tryCatch(
     {
-      val_log$catch_msg(retry_fns[[data_name]](edited_df))
+      val_log$catch_msg(retry_fns[[data_name]](edited_df, ignore_par))
     },
     error = function(e) {
       val_log$msg <- paste0("Error in ", data_name, ": ", e$message)

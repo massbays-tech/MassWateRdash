@@ -12,7 +12,6 @@ test_that("fl_upload works", {
   # Test
   fl_upload(
     file = df_sitdat,
-    read_function = readMWRsites,
     data_name = "sitdat",
     val_log = val_log,
     val_visible = val_visible,
@@ -54,7 +53,6 @@ test_that("from_format_upload works", {
 
   # Test
   from_format_upload(
-    retry_fn = retry_fns$sitdat,
     data_name = "sitdat",
     val_log = val_log,
     val_visible = val_visible,
@@ -187,7 +185,7 @@ test_that("results upload matches the package reader and keeps the failed input 
   })
   result <- uploadDat$new()
   visibility <- editVisible$new()
-  fl_upload(invalid, read_upload_results, "resdat", validationLog$new(), visibility, result)
+  fl_upload(invalid, "resdat", validationLog$new(), visibility, result)
   expect_identical(reads, 1L)
   expect_null(result$dat)
   expect_true(visibility$resdat)
@@ -209,4 +207,23 @@ test_that("write_results_review works from a file path or a data frame", {
   df <- readxl::read_excel(workbook, na = c("NA", "na", ""), guess_max = 1e5)
   suppressMessages(write_results_review(df, from_df))
   expect_equal(readxl::read_excel(from_df), path_review)
+})
+
+test_that("check_param works", {
+  df <- data.frame(
+    Parameter = c("pH", "DO", "hewwo", "Ortho P")
+  )
+  
+  expect_error(
+    check_param(df, "Parameter"),
+    regexp = paste0(
+      "Checking Parameter formats...",
+      "\n\tParameter not included in approved parameters: hewwo in row"
+    )
+  )
+  
+  expect_equal(
+    check_param(df, "Parameter", ignore_par = "hewwo"),
+    df
+  )
 })
